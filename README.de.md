@@ -38,6 +38,8 @@ Eine Richtung zählt, wenn du etwa eine Sekunde lang bis auf 17 Grad genau in si
 
 Fliegst du innen in die Sonne, stülpt sich die Welt nach außen und du stehst über dem Planeten.
 
+Der Atlas im Menü füllt sich beim Gehen: acht Welten, ihre Bauwerke und Tiere, der kleine Planet und die Hohlwelt, zusammen 26 Entdeckungen. Die Raute über dem Kompass zeigt zum nächsten Bauwerk, das du noch nicht kennst. In bekannte Welten kannst du aus dem Atlas zurückreisen. Der Fotomodus hält die Welt an und lässt die Kamera frei fliegen, Bilder landen in `bilder/`, im Browser bei den Downloads.
+
 | Aktion | Tastatur | Controller |
 |---|---|---|
 | Gehen, in Blickrichtung fliegen | WASD | linker Stick |
@@ -45,9 +47,13 @@ Fliegst du innen in die Sonne, stülpt sich die Welt nach außen und du stehst �
 | Sinken; am Boden halten: ins Innere | Strg oder C | B / LT |
 | Schneller | Umschalt | RB / linken Stick drücken |
 | Flug an/aus | F | Y |
-| Rundflug an, Esc beendet ihn | T | Select |
+| Rundflug an/aus, jede Bewegung übernimmt | T | Select |
+| Menü: Einstellungen, Atlas, Vollbild | Esc | Start |
+| Atlas | M | Steuerkreuz unten |
+| Fotomodus | P | X |
 | Grafikstufe, Sprache | G, L | |
-| Hilfe, Bild speichern, Fenster | H, F12, F11 | Steuerkreuz hoch |
+| Vollbild, Steuerung | F11, H | Steuerkreuz hoch |
+| Bild speichern (Windows) | F12 | |
 
 ## Aufbau
 - `blender/gelaende.py`: acht Gelände von 2048 × 2048 m auf gemeinsamer Grundform, nahtlos gekachelt, mit Regen-Erosion. `bash blender/gelaende.sh sued` rechnet nur eine Wahrheit neu.
@@ -56,6 +62,7 @@ Fliegst du innen in die Sonne, stülpt sich die Welt nach außen und du stehst �
 - `blender/texturen.py`, `blender/klang.py`: Bodenschichten, Blattkarten, Klangflächen. Es werden keine fremden Dateien benutzt.
 - `shaders/welt.gdshaderinc`: die Regeln der Welt. `wahrheit()` sagt, was an einem Ort gerade gilt, `biege()` krümmt die Ebene zum Planeten oder zur Hohlwelt. `scripts/welt.gd` rechnet dieselbe Höhe für den Spieler nach. Änderungen immer an beiden Stellen machen. Nummern: 0–3 Nord, Ost, Süd, West; 4–7 Nordost, Südost, Südwest, Nordwest; 8 noch ungeboren. Die Gewichte stecken in zwei Vektoren (`W`, `V`).
 - `scripts/texte.gd`: alle sichtbaren Texte auf Englisch und Deutsch.
+- `scripts/menue.gd`: Menü, Atlas, Fotomodus und Vollbild, `scripts/zeile.gd` zeichnet eine Menüzeile, `scripts/einstellungen.gd` sichert Einstellungen und Entdeckungen in `user://everyward.cfg`.
 - `scripts/spieler.gd`: Bewegung, und wann eine Richtung als eindeutig gilt (`_richtung`). `scripts/film.gd`: Ablauf des Rundflugs.
 
 ## Browserfassung
@@ -65,7 +72,8 @@ Der Browser rechnet mit Godots Compatibility-Renderer. Himmel, Dunst und Farben 
 - `bash web/veroeffentlichen.sh` legt `web/seite` auf den Zweig `gh-pages`.
 
 ## Prüfen
-- `node tests/browser.mjs "http://localhost:8426/index.html?args=melden" --ablauf=tests/bedienung.mjs --vorab=tests/mausersatz.js` bedient die Browserfassung in einem eigenen Chrome, ohne `--ablauf` misst es Ladezeit und Bildrate.
+- `node tests/browser.mjs "http://localhost:8426/index.html?args=melden" --ablauf=tests/bedienung.mjs --vorab=tests/lauscher.js` bedient die Browserfassung in einem eigenen Chrome, ohne `--ablauf` misst es Ladezeit und Bildrate.
+- `bash tests/menue.sh` bedient Menü, Atlas, Fotomodus und Rundflug mit echten Tasten und Mausklicks und reist zu jedem Ort.
 - `bash tests/web.sh` stellt beide Renderer in allen acht Welten nebeneinander.
 - `bash tests/bild.sh name:wahrheit,x,hoehe,z,blick,neigung` legt ein Bild in `shots/` ab und nennt Bildzeit und Dreiecke.
 - `bash tests/film.sh 2,6 9,18` nimmt Abschnitte des Rundflugs gleichzeitig als Entwurf auf, `bash tests/film.sh fertig` den ganzen Film. `tests/kurs.gd` meldet ohne Bild, wo der Rundflug Bäume streift, `tests/takt.gd` misst Bildzeiten, `tests/punkte.sh` findet ungültige schwarze Pixel.

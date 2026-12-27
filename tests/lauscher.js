@@ -1,0 +1,5 @@
+// Fuer tests/bedienung.mjs: heruntergeladene Bilder merken statt speichern, Ton am Ausgang mithoeren. ?ohnemaus: Mauserfassung verweigern wie in eingebetteten Fenstern
+(() => { if (location.search.includes('ohnemaus')) Element.prototype.requestPointerLock = () => Promise.reject(new DOMException('Test', 'NotAllowedError'));
+window.GELADEN = []; const k = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) { const n = this.download; fetch(this.href).then(r => r.blob()).then(b => GELADEN.push([n, b.size, b.type])); } else k.call(this); };
+const c = AudioNode.prototype.connect; AudioNode.prototype.connect = function (z, ...r) { if (z instanceof AudioDestinationNode) { const a = window.OHR ||= Object.assign(this.context.createAnalyser(), { fftSize: 8192 }); if (a.context === this.context) c.call(this, a); } return c.call(this, z, ...r); };
+window.pegel = () => { if (!window.OHR) return -1; const d = new Float32Array(OHR.fftSize); OHR.getFloatTimeDomainData(d); return Math.sqrt(d.reduce((s, x) => s + x * x, 0) / d.length); }; })();

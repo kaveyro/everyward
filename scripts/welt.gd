@@ -4,6 +4,7 @@ extends Node3D
 # Wellen (x, z, Radius, Wahrheit) entscheiden, welche davon wo gilt. shaders/welt.gdshaderinc rechnet dasselbe.
 
 const Texte := preload("res://scripts/texte.gd")
+const Einst := preload("res://scripts/einstellungen.gd")
 const L := 2048.0
 const N := 2048
 const K := 16                      # Kacheln je Seite
@@ -53,6 +54,8 @@ var reihe := 0
 var spieler: Node3D
 var hud: CanvasLayer
 var film: Node
+var menue: CanvasLayer
+var ziel := Vector2.INF              # Wegmarke im Kompass
 var sonne: DirectionalLight3D
 var herz: MeshInstance3D
 var herzlicht: OmniLight3D
@@ -83,12 +86,15 @@ var weite := 1.0                   # Faktor fuer Sichtweiten und Detailabstaende
 var einfach := RenderingServer.get_current_rendering_method() == "gl_compatibility"      # Browserfassung
 
 func _ready() -> void:
-	var a := OS.get_cmdline_user_args()
+	var a := OS.get_cmdline_user_args(); Einst.lade(); if Einst.w.sprache != "": Texte.sprache = Einst.w.sprache
+	if OS.has_feature("web"): stufe = 1
+	if Einst.w.stufe >= 0: stufe = clampi(Einst.w.stufe, 0, 2)
+	selbst = OS.has_feature("web") and Einst.w.stufe < 0      # selbst gewaehlt heisst gewollt
 	for x in a:
 		if x.begins_with("lang="): Texte.sprache = "de" if x == "lang=de" else "en"
 		elif x.begins_with("daten="): daten = x.substr(6)       # zum Pruefen: Browserdaten am PC laden
 		elif x.begins_with("stufe="): stufe = clampi(int(x.substr(6)), 0, 2)
-	selbst = OS.has_feature("web") and stufe > 0
+	selbst = selbst and stufe > 0
 	H = FileAccess.get_file_as_bytes(daten + "hoehe.bin").to_float32_array()
 	H2 = FileAccess.get_file_as_bytes(daten + "hoehe2.bin").to_float32_array()
 	plaetze = JSON.parse_string(FileAccess.get_file_as_string("res://data/plaetze.json"))
@@ -115,6 +121,7 @@ func _ready() -> void:
 	spieler = preload("res://scripts/spieler.gd").new(); spieler.welt = self; add_child(spieler)
 	hud = preload("res://scripts/anzeige.gd").new(); hud.welt = self; add_child(hud)
 	film = preload("res://scripts/film.gd").new(); film.welt = self; add_child(film)
+	menue = preload("res://scripts/menue.gd").new(); menue.welt = self; add_child(menue)
 	setze_stufe(stufe)
 	for x in a:
 		if x == "film": film.start()
@@ -173,9 +180,59 @@ var _traeg := 0.0
 func _pruefe_tempo(dt: float) -> void:      # vier Sekunden unter 32 Bildern: eine Stufe tiefer
 	if not selbst or zeit < 6.: return
 	_traeg = clampf(_traeg + (dt if dt > 1. / 32. else -dt), 0., 9.)
-	if _traeg > 4.: _traeg = 0.; setze_stufe(stufe - 1); selbst = stufe > 0
+	if _traeg > 4.: _traeg = 0.; setze_stufe(stufe - 1); selbst = stufe > 0; hud.melde(Texte.t("gesenkt"), 4.)
 
 func gesehen_alle() -> void: hud.ansage_t = 99.; hud.tipp_t = 0.
+
+# ------------------------------------------------------------------ Entdecken und Reisen
+func naechstes(w: int, ab := 0.) -> Vector2:      # Mitte des naechsten Bauwerks einer Welt
+	var p := Vector2(spieler.position.x, spieler.position.z); var best := Vector2.INF
+	for b in bauten:
+		if b.n[w] == null: continue
+		var c: Vector2 = b.p + Vector2(roundf((p.x - b.p.x) / L), roundf((p.y - b.p.y) / L)) * L; var d := c.distance_to(p); if d >= ab and d < best.distance_to(p): best = c
+	return best
+
+func _drache() -> Vector3:                         # Kopf des Drachen, wie pfad() in shaders/tier.gdshader
+	var u := zeit * .13; return tier_mitte + Vector3(cos(u) * (165. + 40. * sin(u * 3.)), 92. + 30. * sin(u * 2. + .7) + 9. * sin(u * 7.), sin(u) * (165. + 40. * sin(u * 3.)) + 20. * sin(u * 5.))
+
+func _entdecken() -> void:
+	if reihe % 12 != 0: return
+	var w := jetzt; ziel = Vector2.INF; if w == LEER: return
+	var p: Vector3 = spieler.position; var frei: bool = not film.an
+	if frei and innen_wert > .95 and innen: _fund("innen")
+	elif frei and kosmos > .9 and not innen: _fund("oben")
+	if kosmos > .4: return
+	if frei and (stimm[w] if w < 4 else stimm2[w - 4]) > .6: _fund("w%d" % w)
+	var c := naechstes(w); var d := c.distance_to(Vector2(p.x, p.z)); if frei and d < 75. and p.y - hoehe(c) < 90. and gilt(c, w) > .9: _fund("b%d" % w)
+	if not Einst.funde.has("b%d" % w) and d < 900.: ziel = c
+	if frei and tier_da[w] > .8:
+		for n in tiere[w].n:                       # nah genug und im Blick
+			var d2: Vector3 = (n.position if w != 2 else _drache()) - p; if d2.length() < [85., 105., 105., 120., 85., 95., 95., 85.][w] and d2.normalized().dot(-spieler.kamera.global_basis.z) > .8: _fund("t%d" % w); break
+
+func _fund(k: String) -> void:
+	if Einst.funde.has(k): return
+	Einst.funde[k] = true; Einst.sichere(); var n: int = Einst.funde.size(); var i := int(k.substr(1)); if k[0] == "w": return
+	toene.fund.play(); hud.melde((Texte.t("gefunden") % (Texte.t("planet") if k == "oben" else Texte.t("herz") if k == "innen" else Texte.t("bau")[i] if k[0] == "b" else Texte.t("tier")[i])) + "     %d / %d" % [n, Einst.ALLE], 5.)
+	if n == Einst.ALLE: hud.ansage(Texte.t("name"), Texte.t("fertig"), Color(1, 1, 1), "", 9.)
+
+func versetze(z: int) -> void:                     # 0-7 zum Bauwerk dieser Welt, 8 hinauf, 9 hinein. Die Welt entfaltet sich dann vom Ankunftsort aus.
+	var s := spieler; film.stopp(); innen = false; s.tempo = Vector3.ZERO; s.ladung = Vector2.ZERO; s.wahl = -1; s.wahl_t = 0.; s.tauch = 0.; s.ausbruch = 0.; s.gleissen = 0.; s.roll = 0.
+	if z >= 8:
+		if jetzt == LEER: rufe(1, Vector2(s.position.x, s.position.z))
+		innen = z == 9; s.fliegt = true; s.am_boden = false; s.position.y = 640. if z == 8 else 70.; s.neig = -1.42 if z == 8 else .35; k_ist = krumm_ziel(); return
+	var c := naechstes(z, 150.); var r: Vector2 = RICHT[z]; var p := c; var best := 1e9; var hc := h4(c.x, c.y, z >= 4)[z % 4]
+	for d in [128., 120., 136., 112., 144., 104., 152.]:                # eben ankommen, mit freiem Blick auf das Bauwerk
+		var q: Vector2 = c - r * d; var m := absf(maxf(h4(q.x, q.y, z >= 4)[z % 4], 0.) - maxf(hc, 0.)) * .5 + absf(d - 128.) * .1
+		for f in [0., 12., 26.]:
+			var v: Vector2 = q + r * f; var k = kacheln[posmod(int(floorf(v.y / KG)), K) * K + posmod(int(floorf(v.x / KG)), K)]; var o := Vector2(wrapf(v.x, 0., KG), wrapf(v.y, 0., KG)); m += maxf(h4(v.x, v.y, z >= 4)[z % 4] - h4(q.x, q.y, z >= 4)[z % 4] - 2., 0.) * 2.
+			for x in k.stamm[z]: if o.distance_to(Vector2(x.x, x.y)) < x.z + 6.: m += 8.
+		if m < best: best = m; p = q
+	s.fliegt = false; s.am_boden = true; s.gier = -atan2(r.x, -r.y); s.neig = .06; s.position = Vector3(p.x, 0, p.y); k_ist = krumm_ziel(); rufe(z, p); s.position.y = maxf(hoehe(p), 0.) + s.AUGE
+
+func beginne_neu() -> void:                        # leeres Papier, die Entdeckungen bleiben
+	film.stopp(); wellen = []; grundw = LEER; jetzt = LEER; innen = false; stimm = Vector4.ZERO; stimm2 = Vector4.ZERO; h_alt = Vector4.ZERO; h_neu = Vector4.ZERO; h_alt2 = Vector4.ZERO; h_neu2 = Vector4.ZERO; h_lauf = 1.; kosmos = 0.; for i in 8: tier_da[i] = 0.
+	var s := spieler; s.position = Vector3(0, hoehe(Vector2.ZERO) + s.AUGE, 0); s.tempo = Vector3.ZERO; s.ladung = Vector2.ZERO; s.wahl = -1; s.wahl_t = 0.; s.gier = 0.; s.neig = .03; s.fliegt = false; s.am_boden = true; s.ausbruch = 0.; s.gleissen = 0.; k_ist = krumm_ziel(); hud.gesehen = {}
+	hud.ansage(Texte.t("name"), Texte.t("motto"), Color(.24, .26, .32), Texte.t("los"), 8.)
 
 func krumm_ziel() -> float:
 	if innen: return -1. / R_PLANET
@@ -193,7 +250,7 @@ func _process(dt: float) -> void:
 	h_lauf = minf(h_lauf + dt / 5.5, 1.)
 	drift += (Vector3(1.6, -1.7, .7) * stimm.x + Vector3(1.9, -.9, 1.1) * stimm.y + Vector3(.7, 2.1, .3) * stimm.z + Vector3(.15, .16, .1) * stimm.w
 		+ Vector3(.9, -.75, .5) * stimm2.x + Vector3(2.3, -.8, 1.3) * stimm2.y + Vector3(.12, -.4, .1) * stimm2.z + Vector3(.08, .25, .06) * stimm2.w) * dt
-	_global(); _stimmung(dt); _kacheln_pflegen(); _tiere_pflegen(dt); _mischen(dt)
+	_global(); _stimmung(dt); _kacheln_pflegen(); _tiere_pflegen(dt); _mischen(dt); _entdecken()
 
 func _global() -> void:
 	var RS := RenderingServer
@@ -423,6 +480,12 @@ func _klang() -> void:
 			if endlos: q.loop_mode = AudioStreamWAV.LOOP_FORWARD; q.loop_end = int(q.get_length() * q.mix_rate)
 		p.stream = s; p.volume_db = -60. if n not in ["welle", "schritt"] else [-3., -20.][int(n == "schritt")]; add_child(p); toene[n] = p
 		if n not in ["welle", "schritt"]: p.play()
+	var d := PackedByteArray(); d.resize(66150)
+	for i in 33075:      # Glocke fuer Entdeckungen: drei Toene nacheinander
+		var x := 0.; for k in 3: var q: float = i / 22050. - k * .13; if q > 0.: x += sin(TAU * q * [523.25, 783.99, 1174.66][k]) * exp(-q * 4.5) * minf(q * 300., 1.) * .22 + sin(TAU * q * [523.25, 783.99, 1174.66][k] * 2.76) * exp(-q * 11.) * .05
+		d.encode_s16(i * 2, int(clampf(x * minf((33075 - i) / 3000., 1.), -1., 1.) * 32000.))
+	var g := AudioStreamWAV.new(); g.format = AudioStreamWAV.FORMAT_16_BITS; g.mix_rate = 22050; g.data = d; var gp := AudioStreamPlayer.new(); gp.stream = g; gp.volume_db = -9.; add_child(gp); toene["fund"] = gp
+	for n in toene: toene[n].process_mode = Node.PROCESS_MODE_ALWAYS      # klingt im Menue leise weiter
 
 # ------------------------------------------------------------------ Pflege
 func _wahr_in(c: Vector2, rad: float) -> Array:      # welche Wahrheiten in einem Kreis vorkommen

@@ -23,7 +23,7 @@ p { margin: 0; font-size: 1.15rem; line-height: 1.5; max-width: 34em; text-wrap:
 #balken i { display: block; height: 100%; width: 0; background: #eef1f8; transition: width .25s; }
 #stand { min-height: 1.6em; font-size: 1rem; }
 button, .knopf { font: inherit; font-size: 1.2rem; color: #14161f; background: #eef1f8; border: 0; border-radius: 3px; padding: .7em 2em; cursor: pointer; }
-button:hover { background: #fff; } button:focus-visible, a:focus-visible { outline: 3px solid #8fd8ff; outline-offset: 3px; }
+button:hover { background: #fff; } #knoepfe { display: flex; flex-wrap: wrap; gap: .8rem; justify-content: center; } #voll { color: #eef1f8; background: rgba(14,16,26,.45); box-shadow: inset 0 0 0 1.5px rgba(238,241,248,.75); } #voll:hover { background: rgba(14,16,26,.75); } button:focus-visible, a:focus-visible { outline: 3px solid #8fd8ff; outline-offset: 3px; }
 dl { display: grid; grid-template-columns: auto auto; gap: .3rem 1.2rem; margin: .4rem 0 0; font-size: 1rem; text-align: left; } dt { text-align: right; } dd { margin: 0; }
 small { font-size: .95rem; } a { color: inherit; }
 [hidden] { display: none !important; }
@@ -36,7 +36,7 @@ small { font-size: .95rem; } a { color: inherit; }
   <p id="motto"></p>
   <div id="balken" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Loading"><i></i></div>
   <div id="stand" role="status"></div>
-  <button id="los" hidden></button>
+  <div id="knoepfe"><button id="los" hidden></button> <button id="voll" hidden></button></div>
   <dl id="tasten"></dl>
   <small id="fuss"></small>
 </main>

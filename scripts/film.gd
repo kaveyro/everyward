@@ -27,7 +27,7 @@ const PLAN := [
 	{"t": 6.5, "b": 420, "n": -62, "vor": 0, "hoch": -1.25, "v": 1.}, {"t": 5., "b": 450, "n": -12, "vor": .1, "hoch": -1, "v": .5}, {"t": 4.5, "b": 450, "n": 10, "vor": 0, "hoch": -1, "v": 0}, {"t": 8, "b": 452, "n": 28, "vor": 0, "hoch": .25, "v": 0}, {"t": 7, "b": 500, "n": 32, "vor": .5, "hoch": .45, "v": 0},
 	{"t": 13, "b": 540, "n": 66, "vor": .25, "hoch": 1, "v": .12, "bis_aussen": true}, {"t": 7, "b": 560, "n": -40, "vor": 0, "hoch": 0, "v": 0}, {"t": 11, "b": 600, "n": -80, "vor": 0, "hoch": 0, "v": .3, "zieh": Vector2(-.7071, -.7071), "ende": true}]
 
-func start() -> void: an = true; i = 0; t = 0.; blick = -welt.spieler.gier; neig = welt.spieler.neig; vor = 0.; welt.hud.aus = true
+func start() -> void: an = true; i = 0; t = 0.; blick = -welt.spieler.gier; neig = welt.spieler.neig; vor = 0.; welt.hud.aus = true; if not OS.has_feature("movie"): welt.hud.melde(Texte.t("rundtipp"), 6.)
 func ab(n: int) -> void:            # fuer Aufnahmen: mitten im Rundflug anfangen
 	start(); i = n; var z := Vector2.ZERO; var r := Vector2(0, -1)
 	for k in n: if PLAN[k].has("zu"): r = (PLAN[k].zu - z).normalized(); z = PLAN[k].zu

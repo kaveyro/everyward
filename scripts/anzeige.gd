@@ -1,19 +1,17 @@
 extends CanvasLayer
 # Titel, Ansagen und die Windrose.
 const Texte := preload("res://scripts/texte.gd")
+const Einst := preload("res://scripts/einstellungen.gd")
 var welt: Node3D
 var rose: Control
 var gross: Label
 var klein: Label
 var tipp: Label
-var hilfet: Label
-var sch: ColorRect
+var takt: Label
 var ansage_t := 0.0
 var ansage_d := 5.0
 var tipp_t := 9.0
 var gesehen := {}
-var hilfe_an := false
-var pausiert := false
 var aus := false
 var wartet := OS.has_feature("web")      # im Browser laeuft die Begruessung erst, wenn das Startbild weg ist
 
@@ -24,9 +22,7 @@ func _label(g: int, y: float, h: float) -> Label:
 	var l := Label.new(); l.label_settings = _schrift(g); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.anchor_right = 1.; l.anchor_top = y; l.anchor_bottom = y; l.offset_bottom = h; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(l); return l
 
 func _ready() -> void:
-	sch = ColorRect.new(); sch.anchor_right = 1.; sch.anchor_bottom = 1.; sch.color = Color(0, 0, 0, 0); sch.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(sch)
-	gross = _label(92, .30, 120.); klein = _label(30, .30, 40.); klein.offset_top = 128.; klein.offset_bottom = 170.; tipp = _label(24, .80, 40.); hilfet = _label(24, .16, 600.)
-	hilfet.visible = false; hilfet.text = Texte.hilfe()
+	gross = _label(92, .30, 120.); klein = _label(30, .30, 40.); klein.offset_top = 128.; klein.offset_bottom = 170.; tipp = _label(24, .80, 40.); takt = _label(24, 0., 40.); takt.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; takt.offset_left = 28.; takt.offset_top = 18.
 	rose = Control.new(); rose.anchor_left = .5; rose.anchor_right = .5; rose.anchor_top = 1.; rose.anchor_bottom = 1.; rose.offset_top = -92.; rose.mouse_filter = Control.MOUSE_FILTER_IGNORE; rose.draw.connect(_rose); add_child(rose)
 	ansage(Texte.t("name"), Texte.t("motto"), Color(.24, .26, .32), Texte.t("los"), 8.)
 
@@ -38,16 +34,12 @@ func neue_wahrheit(w: int) -> void:
 	gesehen[w] = true; var t := ""
 	if welt.spieler.auto == null: t = {1: Texte.t("tipp1"), 2: Texte.t("tipp2"), 3: Texte.t("tipp3") % Texte.tief()}.get(gesehen.size(), "")
 	ansage(Texte.t("namen")[w], Texte.t("titel")[w], Color(.36, .08, .2) if w == 1 else Color(.05, .22, .22) if w == 4 else welt.FARBE[w].lerp(Color.WHITE, .7), t, 4.5)
-func hilfe() -> void: hilfe_an = not hilfe_an; _schleier()
-func pause(p: bool) -> void: pausiert = p; _schleier()
-func _schleier() -> void: hilfet.visible = pausiert or hilfe_an; hilfet.text = Texte.hilfe() + ("\n\n" + Texte.t("weiter") if pausiert else ""); sch.color.a = .55 if hilfet.visible else 0.
-func melde(m: String) -> void: tipp.text = m; tipp_t = 2.5; ansage_t = maxf(ansage_t, 2.5); tipp.modulate = Color(1, 1, 1); tipp.label_settings.shadow_color = Color(0, 0, 0, .55)
-func wechsle_sprache() -> void: Texte.sprache = "de" if Texte.sprache == "en" else "en"; _schleier(); melde("Deutsch" if Texte.sprache == "de" else "English")
+func melde(m: String, d := 2.5) -> void: tipp.text = m; tipp_t = d; ansage_t = maxf(ansage_t, 2.5); tipp.modulate = Color(1, 1, 1); tipp.label_settings.shadow_color = Color(0, 0, 0, .55)
 
 func _process(dt: float) -> void:
 	if wartet: wartet = JavaScriptBridge.eval("window.DRIN ? 1 : 0") != 1; dt = 0.
-	ansage_t += dt; tipp_t -= dt; var a := smoothstep(0., 1.1, ansage_t) * smoothstep(ansage_d, ansage_d - 1.5, ansage_t) * (0. if hilfet.visible else 1.); gross.self_modulate.a = a; klein.self_modulate.a = a * .95; tipp.self_modulate.a = clampf(tipp_t, 0., 1.) * smoothstep(1., 2.5, ansage_t)
-	rose.visible = not aus; rose.queue_redraw()
+	ansage_t += dt; tipp_t -= dt; var a := smoothstep(0., 1.1, ansage_t) * smoothstep(ansage_d, ansage_d - 1.5, ansage_t); gross.self_modulate.a = a; klein.self_modulate.a = a * .95; tipp.self_modulate.a = clampf(tipp_t, 0., 1.) * smoothstep(1., 2.5, ansage_t)
+	rose.visible = not aus and Einst.w.kompass; rose.queue_redraw(); takt.visible = Einst.w.bilder; if takt.visible: takt.text = "%d" % Engine.get_frames_per_second()
 
 func _rose() -> void:
 	_rose1(Vector2(0, 1.5), true); _rose1(Vector2.ZERO, false)
@@ -65,4 +57,8 @@ func _rose1(o: Vector2, dunkel: bool) -> void:      # erst Schatten, dann Schrif
 			rose.draw_string(f, Vector2(x - gz * (.36 if gr else .78), 24), t, HORIZONTAL_ALIGNMENT_LEFT, -1, gz, Color(c, al * (1. if an else .75)))
 			var la: float = clampf(s.ladung.dot(welt.RICHT[k]) / .8, 0., 1.) if s.wahl == k or s.wahl < 0 and s.ladung.normalized().dot(welt.RICHT[k]) > .93 else 0.; if not an and la > .05: rose.draw_line(Vector2(x - 26 * la, 54), Vector2(x + 26 * la, 54), Color(c, al), 3., true)
 	rose.draw_line(Vector2(0, 58), Vector2(0, 66), Color(g, .9), 2., true)
+	var z: Vector2 = welt.ziel      # Wegmarke: naechstes Bauwerk dieser Welt, das noch nicht entdeckt ist
+	if z != Vector2.INF:
+		var d := z - Vector2(s.position.x, s.position.z); var w := clampf(wrapf(atan2(d.x, -d.y) + s.gier, -PI, PI), -1.2, 1.2); var x := sin(w) * br; var c: Color = welt.FARBE[welt.jetzt].lerp(g, .3) if not dunkel else g
+		rose.draw_colored_polygon([Vector2(x, -14), Vector2(x + 8, -5), Vector2(x, 4), Vector2(x - 8, -5)], Color(c, .95)); rose.draw_string(f, Vector2(x - 60., -24), "%d m" % (roundi(d.length() / 10.) * 10), HORIZONTAL_ALIGNMENT_CENTER, 120., 18, Color(g, .85))
 	if s.tauch > .05: rose.draw_arc(Vector2(0, -40), 22., -PI / 2, -PI / 2 + TAU * s.tauch / .9, 40, Color(1., .8, .5), 3., true)
