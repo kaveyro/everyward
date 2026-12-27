@@ -1,0 +1,14 @@
+// Bedient die Browserfassung wie ein Mensch: node tests/browser.mjs "http://localhost:8426/index.html?args=melden" --ablauf=tests/bedienung.mjs
+export default async ({ js, klick, halt, tipp, foto, warte, cdp }) => {
+  let gut = true; const pruefe = (n, w, x = '') => { console.log((w ? 'ok    ' : 'FEHLER ') + n, x); gut &&= !!w; }, lage = () => js('window.LAGE');
+  const m = await js(`(()=>{const r=document.querySelector('#los').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`); await klick(...m); await warte(700);
+  let l = await lage(); const frei = !await js('!!window.ERSATZ'); pruefe(frei ? 'Maus verweigert' : 'Maus gefangen', l.maus === !frei); await warte(2500); await foto('e1');
+  const zieh = async type => cdp('Input.dispatchMouseEvent', { type, x: type === 'mousePressed' ? 940 : 540, y: 500, button: 'left', clickCount: 1 }); if (frei) await zieh('mousePressed'); for (let i = 0; i < 10; i++) await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 900 - i * 40, y: 500, button: frei ? 'left' : 'none', buttons: frei ? 1 : 0 }); if (frei) await zieh('mouseReleased'); await warte(150); let k = await lage(); pruefe('Maus dreht den Blick', Math.abs(k.gier - l.gier) > .1, `${l.gier.toFixed(2)} -> ${k.gier.toFixed(2)}`);
+  await halt('w', 1); await halt('Shift', 1); await warte(5000); await halt('w', 0); await halt('Shift', 0); l = await lage(); pruefe('gehen', Math.hypot(l.x - k.x, l.z - k.z) > 20, Math.hypot(l.x - k.x, l.z - k.z).toFixed(0) + ' m'); pruefe('Welt entsteht', l.jetzt >= 0 && l.jetzt < 8, 'Wahrheit ' + l.jetzt); await foto('e2');
+  await tipp(' '); await tipp(' '); await halt(' ', 1); await warte(1500); await halt(' ', 0); k = await lage(); pruefe('abheben', k.fliegt && k.y > l.y + 8, `${(k.y - l.y).toFixed(0)} m`);
+  await halt('c', 1); await warte(700); await halt('c', 0); l = await lage(); pruefe('sinken', l.y < k.y + 4, (l.y - k.y).toFixed(0) + ' m');
+  await tipp('g'); l = await lage(); pruefe('Grafikstufe', l.stufe === 2, l.stufe); await warte(400); await tipp('g'); await tipp('g'); l = await lage(); pruefe('Grafikstufe zurueck', l.stufe === 1, l.stufe);
+  await tipp('l'); l = await lage(); pruefe('Sprache', l.sprache === 'de', l.sprache); await tipp('h'); l = await lage(); pruefe('Hilfe', l.hilfe); await warte(200); await foto('e3'); await tipp('h'); await tipp('l');
+  if (!frei) { await js('document.exitPointerLock()'); await warte(400); l = await lage(); pruefe('Maus frei: Pause mit Hinweis', !l.maus && l.hilfe); await foto('e4'); await warte(1100); await klick(960, 500); await warte(500); l = await lage(); pruefe('Klick: weiter', l.maus && !l.hilfe); }
+  await tipp('t'); await warte(3000); l = await lage(); pruefe('Rundflug', l.film); await js('document.exitPointerLock()'); await tipp('Escape'); await warte(300); l = await lage(); pruefe('Rundflug beendet', !l.film);
+  return gut; };

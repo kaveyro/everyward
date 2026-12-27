@@ -1,0 +1,13 @@
+.godot/
+shots/*
+!shots/.gdignore
+bilder/
+blender/tmp_*.npz
+blender/hoehe_vorschau.npy
+blender/szenen/
+__pycache__/
+*.blend1
+docs/*.mp4
+web/vorlagen/
+web/zwischen/
+web/seite/

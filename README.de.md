@@ -1,0 +1,75 @@
+# EVERYWARD
+
+[English](README.md) · Deutsch
+
+*Die Welt wird, wohin du gehst.*
+
+### [▶ Im Browser spielen](https://kaveyro.github.io/everyward/?lang=de)
+
+[![Everyward](docs/title.jpg)](https://kaveyro.github.io/everyward/?lang=de)
+
+Eine begehbare Fantasiewelt. Sie beginnt als leeres Papier. Deine Bewegung bringt sie zur Welt, und jede der acht Himmelsrichtungen ist eine andere Wahrheit desselben Ortes.
+
+| | | |
+|---|---|---|
+| ![Nord](docs/north.jpg) | ![Ost](docs/east.jpg) | ![Süd](docs/south.jpg) |
+| ![Nordost](docs/northeast.jpg) | ![Südost](docs/southeast.jpg) | ![Südwest](docs/southwest.jpg) |
+| ![Nordwest](docs/northwest.jpg) | ![West](docs/west.jpg) | ![Planet](docs/planet.jpg) |
+| ![Innen](docs/inside.jpg) | | |
+
+## Starten
+- **Browser:** [kaveyro.github.io/everyward](https://kaveyro.github.io/everyward/?lang=de), 60 MB, braucht Tastatur, Maus und eine ordentliche Grafikkarte. Stockt es, hilft `G` oder `?quality=low` in der Adresse. Dort gibt es weniger Gras und keine Spiegelungen, Kontaktschatten und Nebelstrahlen aus dem Bildraum.
+- **Windows, volle Grafik:** Godot 4.8 nach `C:\Godot` legen, `Start Everyward.bat` doppelklicken, mit `L` auf Deutsch umschalten. `T` startet den Rundflug.
+
+| | Name | Gelände | Bauwerk | Tier |
+|---|---|---|---|---|
+| **Nord** | Das Schweigen | Gipfel, gefrorene Fjorde, Nordlicht | Eiskathedrale | Mantas |
+| **Ost** | Das Erwachen | Terrassen, Seen, fliegende Inseln | Pagode mit Torii-Wegen | Wal mit Kirschgarten |
+| **Süd** | Die Glut | Lavaschollen, Vulkane, Sonnenfinsternis | Ring mit gefangener Sonne | Glutdrache |
+| **West** | Die Tiefe | Meeresboden ohne Wasser, Leuchtpilze | Schneckenpalast | Mutterquallen |
+| **Nordost** | Das Tauen | Sinterterrassen voller Schmelzwasser, Halo mit Nebensonnen | Glasgarten | Papierkraniche |
+| **Südost** | Das Verglühen | Weizen, roter Ahorn, gebänderte Tafelberge, Himmelslaternen | Weltenbaum, die Wendeltreppe trägt | Phönix |
+| **Südwest** | Der Abgrund | Kissenlava, Glutgräben, Schwarze Raucher | Leviathan-Gerippe mit schlagendem Herz, begehbar | Laternenfisch |
+| **Nordwest** | Der Traum | Sternenspiegel, gefrorene Wellen, hängende Dörfer | Dreimaster im Wellenkamm, das Deck trägt | Narwale |
+| **Oben** | | Das Land rollt sich zu einem kleinen Planeten zusammen | | |
+| **Innen** | | Der Horizont schließt sich über dir, in der Mitte hängt eine Sonne | | |
+
+Eine Richtung zählt, wenn du etwa eine Sekunde lang bis auf 17 Grad genau in sie gehst. Dazwischen bleibt die Welt, wie sie ist.
+
+Fliegst du innen in die Sonne, stülpt sich die Welt nach außen und du stehst über dem Planeten.
+
+| Aktion | Tastatur | Controller |
+|---|---|---|
+| Gehen, in Blickrichtung fliegen | WASD | linker Stick |
+| Springen, zweimal: abheben, halten: steigen | Leertaste | A / RT |
+| Sinken; am Boden halten: ins Innere | Strg oder C | B / LT |
+| Schneller | Umschalt | RB / linken Stick drücken |
+| Flug an/aus | F | Y |
+| Rundflug an, Esc beendet ihn | T | Select |
+| Grafikstufe, Sprache | G, L | |
+| Hilfe, Bild speichern, Fenster | H, F12, F11 | Steuerkreuz hoch |
+
+## Aufbau
+- `blender/gelaende.py`: acht Gelände von 2048 × 2048 m auf gemeinsamer Grundform, nahtlos gekachelt, mit Regen-Erosion. `bash blender/gelaende.sh sued` rechnet nur eine Wahrheit neu.
+- `blender/wesen.py` + `kit.py`: alle Modelle in drei Detailstufen. Jeder Ast und Stein trägt Drehpunkt und Geburtszeit, Umgebungslicht ist in Cycles gebacken. `bash blender/wesen.sh baum bau` baut einzelne Gruppen. Die Skripte legen auch `blender/szenen/*.blend` zum Ansehen an, diese Dateien liegen nicht im Repository.
+- `blender/wesen2.py`: dasselbe für die vier Mischwelten, Gruppen mit einer 2 am Ende (`bash blender/wesen.sh bau2`).
+- `blender/texturen.py`, `blender/klang.py`: Bodenschichten, Blattkarten, Klangflächen. Es werden keine fremden Dateien benutzt.
+- `shaders/welt.gdshaderinc`: die Regeln der Welt. `wahrheit()` sagt, was an einem Ort gerade gilt, `biege()` krümmt die Ebene zum Planeten oder zur Hohlwelt. `scripts/welt.gd` rechnet dieselbe Höhe für den Spieler nach. Änderungen immer an beiden Stellen machen. Nummern: 0–3 Nord, Ost, Süd, West; 4–7 Nordost, Südost, Südwest, Nordwest; 8 noch ungeboren. Die Gewichte stecken in zwei Vektoren (`W`, `V`).
+- `scripts/texte.gd`: alle sichtbaren Texte auf Englisch und Deutsch.
+- `scripts/spieler.gd`: Bewegung, und wann eine Richtung als eindeutig gilt (`_richtung`). `scripts/film.gd`: Ablauf des Rundflugs.
+
+## Browserfassung
+Der Browser rechnet mit Godots Compatibility-Renderer. Himmel, Dunst und Farben kommen dort aus einem eigenen Durchgang (`shaders/ausgabe.gdshader`), damit beide Fassungen gleich aussehen.
+- `bash web/bauen.sh` baut nach `web/seite`, `bash web/bauen.sh daten` packt auch Gelände und Netze neu. Braucht `web_nothreads_*.zip` aus Godots Export-Vorlagen in `web/vorlagen`.
+- `node web/shader.mjs` schneidet alle Shaderprogramme mit. Die Seite übersetzt sie beim Laden gleichzeitig, sonst dauert der Start unter Windows 40 statt 11 Sekunden. **Nach jeder Änderung an Shadern oder Licht neu laufen lassen**, dabei muss `web/seite` auf Port 8426 ausgeliefert werden (`python -m http.server 8426 -d web/seite`).
+- `bash web/veroeffentlichen.sh` legt `web/seite` auf den Zweig `gh-pages`.
+
+## Prüfen
+- `node tests/browser.mjs "http://localhost:8426/index.html?args=melden" --ablauf=tests/bedienung.mjs --vorab=tests/mausersatz.js` bedient die Browserfassung in einem eigenen Chrome, ohne `--ablauf` misst es Ladezeit und Bildrate.
+- `bash tests/web.sh` stellt beide Renderer in allen acht Welten nebeneinander.
+- `bash tests/bild.sh name:wahrheit,x,hoehe,z,blick,neigung` legt ein Bild in `shots/` ab und nennt Bildzeit und Dreiecke.
+- `bash tests/film.sh 2,6 9,18` nimmt Abschnitte des Rundflugs gleichzeitig als Entwurf auf, `bash tests/film.sh fertig` den ganzen Film. `tests/kurs.gd` meldet ohne Bild, wo der Rundflug Bäume streift, `tests/takt.gd` misst Bildzeiten, `tests/punkte.sh` findet ungültige schwarze Pixel.
+- `bash tests/spiel.sh` spielt Gehen, Richtungswechsel, Flug, Innenwelt, Ausbruch und die begehbaren Bauwerke durch, in drei Teilen gleichzeitig.
+
+## Fremde Bestandteile
+[Godot Engine](https://godotengine.org) (MIT) und die Schrift [Fraunces](https://github.com/undercasetype/Fraunces) (OFL 1.1). Alle Lizenztexte: [web/quelle/licenses.txt](web/quelle/licenses.txt).

@@ -1,0 +1,55 @@
+// Laedt gepacktes Programm und Daten, legt sie in Godots Dateisystem und startet die Welt.
+(() => {
+  const $ = id => document.getElementById(id), de = new URLSearchParams(location.search).get('lang') === 'de', stufe = new URLSearchParams(location.search).get('quality');
+  const T = de ? {
+    motto: 'Die Welt wird, wohin du gehst. Acht Richtungen, acht Welten.', laden: m => `Lädt: ${m}`, falten: 'Die Welt wird entfaltet …', malen: (a, b) => `Farben werden gemischt: ${a} / ${b}`, los: 'Losgehen', fertig: 'Bereit',
+    tasten: [['WASD + Maus', 'gehen und umsehen'], ['Leertaste zweimal', 'abheben'], ['C', 'sinken'], ['T', 'Rundflug'], ['H', 'Hilfe']],
+    fuss: '<a href="?">English</a> &nbsp;·&nbsp; <a href="https://github.com/kaveyro/everyward">Quelltext</a> &nbsp;·&nbsp; mit Ton &nbsp;·&nbsp; <a href="licenses.txt">Lizenzen</a>', handy: 'Everyward braucht Tastatur und Maus und eine ordentliche Grafikkarte. Am Computer öffnen lohnt sich.', trotzdem: 'Trotzdem laden',
+    fehlt: 'Dieser Browser kann die Welt nicht darstellen: ', fehler: 'Das Laden ist fehlgeschlagen: ' } : {
+    motto: 'The world becomes where you go. Eight directions, eight worlds.', laden: m => `Loading: ${m}`, falten: 'Unfolding the world …', malen: (a, b) => `Mixing colours: ${a} / ${b}`, los: 'Start walking', fertig: 'Ready',
+    tasten: [['WASD + mouse', 'walk and look around'], ['Space twice', 'take off'], ['C', 'descend'], ['T', 'guided tour'], ['H', 'help']],
+    fuss: '<a href="?lang=de">Deutsch</a> &nbsp;·&nbsp; <a href="https://github.com/kaveyro/everyward">Source code</a> &nbsp;·&nbsp; with sound &nbsp;·&nbsp; <a href="licenses.txt">Licences</a>', handy: 'Everyward needs a keyboard, a mouse and a decent graphics card. It is worth opening on a computer.', trotzdem: 'Load anyway',
+    fehlt: 'This browser cannot show the world: ', fehler: 'Loading failed: ' };
+  document.documentElement.lang = de ? 'de' : 'en'; $('motto').textContent = T.motto; $('fuss').innerHTML = T.fuss;
+  for (const [a, b] of T.tasten) { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; $('tasten').append(t, d); }
+  const stand = s => { $('stand').textContent = s; }, balken = w => { $('balken').firstElementChild.style.width = w * 100 + '%'; $('balken').setAttribute('aria-valuenow', Math.round(w * 100)); };
+  const gl = document.createElement('canvas').getContext('webgl2');
+  if (!gl || typeof DecompressionStream === 'undefined') { $('balken').hidden = true; stand(T.fehlt + (gl ? 'DecompressionStream' : 'WebGL 2')); return; }
+  const halb = !gl.getExtension('OES_texture_float_linear'); gl.getExtension('WEBGL_lose_context')?.loseContext();
+
+  const GROESSE = window.PAKETE, summe = Object.values(GROESSE).reduce((a, b) => a + b, 0); let da = 0;
+  // gzip selbst entpacken: GitHub Pages liefert .bin und .pck sonst ungepackt aus
+  const hole = async name => {
+    const r = await fetch(name); if (!r.ok) throw new Error(name + ' ' + r.status);
+    const zaehler = new TransformStream({ transform(c, k) { da += c.byteLength; balken(Math.min(da / summe, 1) * .8); stand(T.laden(`${(da / 1e6).toFixed(0)} / ${(summe / 1e6).toFixed(0)} MB`)); k.enqueue(c); } });
+    return new Response(r.body.pipeThrough(zaehler).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  };
+  const T0 = performance.now(), zeit = n => { (window.ZEITEN ||= {})[n] = Math.round(performance.now() - T0); };
+  // Windows uebersetzt Shader langsam und Godot wartet auf jeden einzeln. Hier alle auf einmal, Godot findet sie dann im Zwischenspeicher des Browsers.
+  const shader = async () => {
+    if (new URLSearchParams(location.search).has('ohneshader')) return;
+    try {
+      const { e: erw, z, p } = JSON.parse(new TextDecoder().decode(await hole('shader.bin'))), g = document.createElement('canvas').getContext('webgl2', { alpha: false, antialias: false }); for (const e of g.getSupportedExtensions()) if (erw.includes(e)) g.getExtension(e);      // genau Godots Auswahl, sie gehoert zum Schluessel des Zwischenspeichers
+      const K = g.getExtension('KHR_parallel_shader_compile'); if (!K) return;
+      const l = p.map(({ q, a, t }) => { const o = g.createProgram(); q.forEach((s, i) => { const h = g.createShader(i ? g.FRAGMENT_SHADER : g.VERTEX_SHADER); g.shaderSource(h, s.map(n => z[n]).join('\n')); g.compileShader(h); g.attachShader(o, h); }); for (const [i, n] of a) g.bindAttribLocation(o, i, n); if (t) g.transformFeedbackVaryings(o, t[0], t[1]); g.linkProgram(o); return o; });
+      const t0 = performance.now(); let n = 0; while (n < l.length && performance.now() - t0 < 60000) { await new Promise(r => setTimeout(r, 60)); n = l.filter(o => g.getProgramParameter(o, K.COMPLETION_STATUS_KHR)).length; if (alles) { stand(T.malen(n, l.length)); balken(.8 + .15 * n / l.length); } }
+      const kaputt = l.filter(o => !g.getProgramParameter(o, g.LINK_STATUS)).length; if (kaputt) console.warn(`Shader-Vorlauf: ${kaputt} von ${l.length} fehlerhaft`); zeit('shader'); return g;
+    } catch (e) { console.warn('Shader-Vorlauf uebersprungen', e); }
+  }; let alles = false;
+  const lade = async () => {
+    $('balken').hidden = false; $('los').hidden = true;
+    const vorlauf = shader(); const [wasm, pck, daten] = await Promise.all([hole('index.wasm.gz.bin'), hole('index.pck.gz.bin'), hole('daten.bin')]); zeit('geladen'); alles = true; await vorlauf;
+    // Godot fragt nach index.wasm: aus dem Speicher antworten
+    const echt = window.fetch; window.fetch = (u, o) => String(u && u.url || u).split('?')[0].endsWith('index.wasm') ? Promise.resolve(new Response(wasm, { headers: { 'Content-Type': 'application/wasm' } })) : echt(u, o);
+    stand(T.falten); await new Promise(r => setTimeout(r, 50));
+    const args = ['--main-pack', 'index.pck', '--', de ? 'lang=de' : 'lang=en', 'stufe=' + ({ low: 0, medium: 1, high: 2 }[stufe] ?? 1)]; if (halb) args.push('halb'); const mehr = new URLSearchParams(location.search).get('args'); if (mehr) args.push(...mehr.split(','));
+    const m = new Engine(Object.assign({}, GODOT_CONFIG, { args, mainPack: 'index.pck', canvas: $('canvas'), focusCanvas: false }));
+    await m.init('index'); zeit('wasm'); m.copyToFS('index.pck', pck); entpacken(daten, (n, d) => m.copyToFS('/daten/' + n, d)); zeit('entpackt'); balken(.97); await new Promise(r => setTimeout(r, 50));
+    await m.start({ args }); zeit('gestartet'); balken(1); stand(T.fertig); $('balken').hidden = true;
+    const los = $('los'); los.textContent = T.los; los.hidden = false; los.focus();
+    los.onclick = () => { window.DRIN = true; $('start').classList.add('weg'); $('start').inert = true; $('canvas').focus(); try { const p = $('canvas').requestPointerLock(); p && p.catch && p.catch(() => {}); } catch (e) {} };
+  };
+  const start = () => lade().catch(e => { console.error(e); $('balken').hidden = true; stand(T.fehler + (e && e.message || e)); });
+  if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) { $('balken').hidden = true; stand(T.handy); const b = $('los'); b.textContent = T.trotzdem; b.hidden = false; b.onclick = start; }
+  else start();
+})();

@@ -1,0 +1,68 @@
+extends CanvasLayer
+# Titel, Ansagen und die Windrose.
+const Texte := preload("res://scripts/texte.gd")
+var welt: Node3D
+var rose: Control
+var gross: Label
+var klein: Label
+var tipp: Label
+var hilfet: Label
+var sch: ColorRect
+var ansage_t := 0.0
+var ansage_d := 5.0
+var tipp_t := 9.0
+var gesehen := {}
+var hilfe_an := false
+var pausiert := false
+var aus := false
+var wartet := OS.has_feature("web")      # im Browser laeuft die Begruessung erst, wenn das Startbild weg ist
+
+func _schrift(g: int, w := 400) -> LabelSettings:
+	var fv := FontVariation.new(); fv.base_font = load("res://data/fraunces.woff2"); var ts := TextServerManager.get_primary_interface(); fv.variation_opentype = {ts.name_to_tag("wght"): w}; fv.spacing_glyph = int(g * .16)
+	var l := LabelSettings.new(); l.font = fv; l.font_size = g; l.shadow_size = 3; l.shadow_color = Color(0, 0, 0, .28); l.shadow_offset = Vector2(0, 2); return l
+func _label(g: int, y: float, h: float) -> Label:
+	var l := Label.new(); l.label_settings = _schrift(g); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.anchor_right = 1.; l.anchor_top = y; l.anchor_bottom = y; l.offset_bottom = h; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(l); return l
+
+func _ready() -> void:
+	sch = ColorRect.new(); sch.anchor_right = 1.; sch.anchor_bottom = 1.; sch.color = Color(0, 0, 0, 0); sch.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(sch)
+	gross = _label(92, .30, 120.); klein = _label(30, .30, 40.); klein.offset_top = 128.; klein.offset_bottom = 170.; tipp = _label(24, .80, 40.); hilfet = _label(24, .16, 600.)
+	hilfet.visible = false; hilfet.text = Texte.hilfe()
+	rose = Control.new(); rose.anchor_left = .5; rose.anchor_right = .5; rose.anchor_top = 1.; rose.anchor_bottom = 1.; rose.offset_top = -92.; rose.mouse_filter = Control.MOUSE_FILTER_IGNORE; rose.draw.connect(_rose); add_child(rose)
+	ansage(Texte.t("name"), Texte.t("motto"), Color(.24, .26, .32), Texte.t("los"), 8.)
+
+func ansage(a: String, b: String, c: Color, t := "", d := 5.0) -> void:
+	gross.text = a; klein.text = b; ansage_t = 0.; ansage_d = d; gross.modulate = c; klein.modulate = c; gross.label_settings.shadow_color = Color(0, 0, 0, .0 if c.v < .4 else .55); klein.label_settings.shadow_color = gross.label_settings.shadow_color; tipp.label_settings.shadow_color = gross.label_settings.shadow_color
+	if t != "": tipp.text = t; tipp_t = d + 1.; tipp.modulate = c
+func neue_wahrheit(w: int) -> void:
+	if gesehen.has(w): return
+	gesehen[w] = true; var t := ""
+	if welt.spieler.auto == null: t = {1: Texte.t("tipp1"), 2: Texte.t("tipp2"), 3: Texte.t("tipp3") % Texte.tief()}.get(gesehen.size(), "")
+	ansage(Texte.t("namen")[w], Texte.t("titel")[w], Color(.36, .08, .2) if w == 1 else Color(.05, .22, .22) if w == 4 else welt.FARBE[w].lerp(Color.WHITE, .7), t, 4.5)
+func hilfe() -> void: hilfe_an = not hilfe_an; _schleier()
+func pause(p: bool) -> void: pausiert = p; _schleier()
+func _schleier() -> void: hilfet.visible = pausiert or hilfe_an; hilfet.text = Texte.hilfe() + ("\n\n" + Texte.t("weiter") if pausiert else ""); sch.color.a = .55 if hilfet.visible else 0.
+func melde(m: String) -> void: tipp.text = m; tipp_t = 2.5; ansage_t = maxf(ansage_t, 2.5); tipp.modulate = Color(1, 1, 1); tipp.label_settings.shadow_color = Color(0, 0, 0, .55)
+func wechsle_sprache() -> void: Texte.sprache = "de" if Texte.sprache == "en" else "en"; _schleier(); melde("Deutsch" if Texte.sprache == "de" else "English")
+
+func _process(dt: float) -> void:
+	if wartet: wartet = JavaScriptBridge.eval("window.DRIN ? 1 : 0") != 1; dt = 0.
+	ansage_t += dt; tipp_t -= dt; var a := smoothstep(0., 1.1, ansage_t) * smoothstep(ansage_d, ansage_d - 1.5, ansage_t) * (0. if hilfet.visible else 1.); gross.self_modulate.a = a; klein.self_modulate.a = a * .95; tipp.self_modulate.a = clampf(tipp_t, 0., 1.) * smoothstep(1., 2.5, ansage_t)
+	rose.visible = not aus; rose.queue_redraw()
+
+func _rose() -> void:
+	_rose1(Vector2(0, 1.5), true); _rose1(Vector2.ZERO, false)
+
+func _rose1(o: Vector2, dunkel: bool) -> void:      # erst Schatten, dann Schrift
+	rose.draw_set_transform(o)
+	var s = welt.spieler; var f: Font = tipp.label_settings.font; var br := 300.; var hell: float = welt.leer * (1. - welt.kosmos); var g := Color(.95, .97, 1.).lerp(Color(.25, .27, .33), hell); if dunkel and hell > .5: return
+	if dunkel: g = Color(0, 0, 0)
+	for i in 73:
+		var w := wrapf(deg_to_rad(i * 5.) + s.gier, -PI, PI); if absf(w) > 1.35: continue
+		var x := sin(w) * br; var al := pow(cos(w), 1.6); var gr := i % 18 == 0; var ha := i % 18 == 9
+		rose.draw_line(Vector2(x, 46), Vector2(x, 46 - (15 if gr else 7 if i % 9 == 0 else 4)), Color(g, al * (.95 if gr else .6)), (2.5 if gr else 1.6) + (2. if dunkel else 0.), true)
+		if (gr or ha) and i < 72:
+			var k := i / 18 + (4 if ha else 0); var c: Color = welt.FARBE[k].lerp(g, .15) if hell < .5 and not dunkel else g; var t: String = Texte.t("rose")[k]; var an: bool = welt.jetzt == k; var gz := (34 if an else 25) if gr else (25 if an else 16)
+			rose.draw_string(f, Vector2(x - gz * (.36 if gr else .78), 24), t, HORIZONTAL_ALIGNMENT_LEFT, -1, gz, Color(c, al * (1. if an else .75)))
+			var la: float = clampf(s.ladung.dot(welt.RICHT[k]) / .8, 0., 1.) if s.wahl == k or s.wahl < 0 and s.ladung.normalized().dot(welt.RICHT[k]) > .93 else 0.; if not an and la > .05: rose.draw_line(Vector2(x - 26 * la, 54), Vector2(x + 26 * la, 54), Color(c, al), 3., true)
+	rose.draw_line(Vector2(0, 58), Vector2(0, 66), Color(g, .9), 2., true)
+	if s.tauch > .05: rose.draw_arc(Vector2(0, -40), 22., -PI / 2, -PI / 2 + TAU * s.tauch / .9, 40, Color(1., .8, .5), 3., true)
