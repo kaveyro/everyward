@@ -1,4 +1,5 @@
 // Die acht Himmel, benutzt von himmel.gdshader und (als Nebelfarbe im Browser) von ausgabe.gdshader
+// Rauschen ueber atan(): Faktoren sind n / TAU, sonst laeuft eine Naht durch den Himmel
 uniform vec4 alt_ = vec4(0.); uniform vec4 neu_ = vec4(0.); uniform vec4 alt2_ = vec4(0.); uniform vec4 neu2_ = vec4(0.); uniform float lauf = 1.; uniform vec3 wohin = vec3(0., 0., -1.);
 uniform vec3 sonne = vec3(0., .4, -1.);
 vec3 himmel(int i, vec3 d, bool grob) {
@@ -15,7 +16,7 @@ vec3 himmel(int i, vec3 d, bool grob) {
 	} else if (i == 2) {
 		c = mix(vec3(.36, .062, .018), vec3(.022, .009, .014), pow(y, .34)); float ra = acos(clamp(sd, -1., 1.)); 
 		float f = r3(pl * .04 + vec2(TIME * .002, 0.)) * .65 + r3(pl * .11 + TIME * .003) * .4; float w = smoothstep(.42, .75, f); c = mix(c, mix(vec3(.05, .025, .025), vec3(.42, .085, .02), smoothstep(.62, .42, f) + pow(s, 4.) * .5), w * .85 * smoothstep(0., .15, d.y));
-		float kr = .5 + .5 * r3(vec2(atan(d.y - sonne.y, d.x - sonne.x + d.z - sonne.z) * .5, TIME * .004)); c += vec3(1., .38, .1) * exp(-max(ra - .115, 0.) * 11.) * kr * 1.6 * step(.112, ra) + vec3(1., .75, .4) * smoothstep(.009, .0, abs(ra - .115)) * (grob ? .5 : 5.); c = mix(vec3(.006, .003, .004), c, smoothstep(.108, .113, ra));
+		float kr = .5 + .5 * r3(vec2(atan(d.y - sonne.y, d.x - sonne.x + d.z - sonne.z) * .477465, TIME * .004)); c += vec3(1., .38, .1) * exp(-max(ra - .115, 0.) * 11.) * kr * 1.6 * step(.112, ra) + vec3(1., .75, .4) * smoothstep(.009, .0, abs(ra - .115)) * (grob ? .5 : 5.); c = mix(vec3(.006, .003, .004), c, smoothstep(.108, .113, ra));
 	} else if (i == 4) {                                                  // Tauen: Halo, Nebensonnen, Eiswolken
 		c = mix(vec3(.52, .66, .68), vec3(.045, .22, .44), pow(y, .40)); c = mix(c, vec3(.95, .46, .54), exp(-y * 4.5) * .75 * (.6 - .4 * sd)); float ra = acos(clamp(sd, -1., 1.));
 		float z = r3(vec2(pl.x * .018 + pl.y * .010, pl.y * .11 - pl.x * .05) + TIME * .0006) * .7 + r3(pl * .07) * .3; c = mix(c, vec3(.92, .84, .86), smoothstep(.48, .78, z) * .50 * smoothstep(.02, .25, d.y));
@@ -24,15 +25,15 @@ vec3 himmel(int i, vec3 d, bool grob) {
 		c += vec3(1., .88, .74) * (pow(s, 9.) * .06 + pow(s, 400.) * .35 + (grob ? 0. : pow(s, 3200.) * 20.));
 	} else if (i == 5) {                                                  // Vergluehen: riesige tiefe Sonne, Strahlen, Wolkenbaenke von unten beleuchtet
 		c = mix(vec3(.92, .38, .08), vec3(.06, .07, .24), pow(y, .42)); c = mix(c, vec3(.85, .20, .16), exp(-pow((y - .16) * 7., 2.)) * .35); float ra = acos(clamp(sd, -1., 1.));
-		vec3 u = normalize(cross(sonne, vec3(0., 1., 0.))), v = cross(u, sonne); float wi = atan(dot(d, v), dot(d, u)); float st = r3(vec2(wi * .55, TIME * .003)) * .7 + r3(vec2(wi * 1.7, .4 - TIME * .004)) * .4; c += vec3(1., .48, .12) * smoothstep(.42, .85, st) * exp(-ra * 1.9) * .50;
-		float ba = r3(vec2(atan(d.x, d.z) * .55 + TIME * .0006, d.y * 2.6)) * .62 + r3(vec2(atan(d.x, d.z) * 1.7, d.y * 8.)) * .38, ob = r3(vec2(atan(d.x, d.z) * .55 + TIME * .0006, d.y * 2.6 + .10)) * .62 + r3(vec2(atan(d.x, d.z) * 1.7, d.y * 8. + .25)) * .38;
+		vec3 u = normalize(cross(sonne, vec3(0., 1., 0.))), v = cross(u, sonne); float wi = atan(dot(d, v), dot(d, u)); float st = r3(vec2(wi * .477465, TIME * .003)) * .7 + r3(vec2(wi * 1.750704, .4 - TIME * .004)) * .4; c += vec3(1., .48, .12) * smoothstep(.42, .85, st) * exp(-ra * 1.9) * .50;
+		float ba = r3(vec2(atan(d.x, d.z) * .477465 + TIME * .0006, d.y * 2.6)) * .62 + r3(vec2(atan(d.x, d.z) * 1.750704, d.y * 8.)) * .38, ob = r3(vec2(atan(d.x, d.z) * .477465 + TIME * .0006, d.y * 2.6 + .10)) * .62 + r3(vec2(atan(d.x, d.z) * 1.750704, d.y * 8. + .25)) * .38;
 		float w = smoothstep(.50, .66, ba) * smoothstep(.01, .10, d.y) * smoothstep(.75, .35, d.y); c = mix(c, mix(vec3(.24, .10, .20), vec3(1.25, .52, .16), clamp(.5 + (ob - ba) * 5. + s * s * .3, 0., 1.)), w * .85);
 		float r = ra / .088; vec3 sc = mix(vec3(1., .30, .04), vec3(1., .78, .34), clamp(dot(d, v) / .088 * .5 + .5, 0., 1.)) * 1.7; c = mix(c, sc, smoothstep(1., .96, r) * (grob ? .5 : 1.) * (1. - w * .6)); c += vec3(1., .5, .16) * (exp(-max(r - 1., 0.) * .9) * .40 + pow(s, 5.) * .12);
 		if (!grob) c += sterne(d, .994) * smoothstep(.45, .9, y) * .5;
 	} else if (i == 6) {                                                  // Abgrund: weit oben das letzte Licht, ringsum Glut
 		c = mix(vec3(.21, .026, .022), vec3(.004, .006, .018), pow(y, .30)); float ob = acos(clamp(d.y, -1., 1.)); vec2 q = pl * .22;
 		float ka = pow(1. - abs(texture(rausch_tex, q + TIME * .005).g - texture(rausch_tex, q * 1.3 - TIME * .006).g), 11.); c += vec3(.10, .36, .60) * (exp(-ob * 2.6) * .55 + ka * exp(-ob * 1.9) * .75);
-		float ra = r3(vec2(atan(d.x, d.z) * .9, y * .55 - TIME * .006)) * .7 + r3(vec2(atan(d.x, d.z) * 2.6, y * 1.6 - TIME * .012)) * .35; c = mix(c, vec3(.010, .007, .012), smoothstep(.46, .72, ra) * smoothstep(1., .1, y) * .85); c += vec3(1., .13, .05) * exp(-y * 10.) * smoothstep(.62, .35, ra) * .30;
+		float ra = r3(vec2(atan(d.x, d.z) * .954930, y * .55 - TIME * .006)) * .7 + r3(vec2(atan(d.x, d.z) * 2.546479, y * 1.6 - TIME * .012)) * .35; c = mix(c, vec3(.010, .007, .012), smoothstep(.46, .72, ra) * smoothstep(1., .1, y) * .85); c += vec3(1., .13, .05) * exp(-y * 10.) * smoothstep(.62, .35, ra) * .30;
 		for (int k = 0; k < 7; k++) { float f = float(k), a = f * .9 + .3 * sin(f * 5.); vec2 o = vec2(sin(a), cos(a)); float l = dot(d.xz, o), q2 = dot(d.xz, vec2(-o.y, o.x)); c += vec3(.12, .30, .55) * smoothstep(.055, .0, abs(q2 - .05 * sin(f))) * step(0., l) * smoothstep(.1, .9, y) * .14 * (.6 + .4 * sin(TIME * .3 + f * 2.)); }
 		if (!grob) c += sterne(d + vec3(0., TIME * .002, 0.), .9955) * vec3(1., .35, .3) * 1.1;
 	} else if (i == 7) { c = traum(d, grob);

@@ -27,7 +27,7 @@ void fragment() {
 	}
 	if (W.z > .002) {
 		vec2 q = p_ / 34. + vec2(TIME * .006, TIME * .004); vec2 d = vec2(texture(rausch_tex, q * .7).r, texture(rausch_tex, q * .7 + .4).r) - .5; float z = texture(rausch_tex, q + d * .5 + TIME * .004).g, f = texture(rausch_tex, q * 2.7 - d).r;
-		float gl = 1. - smoothstep(.02, .3, z - f * .09); em += lava(clamp(gl * .66 + .12 * f, 0., 1.)) * 1.0 * W.z; alb += vec3(.03, .02, .02) * W.z; ro += .75 * W.z;
+		float gl = 1. - smoothstep(.02, .3, z - f * .09); em += lava(clamp((gl * .66 + .12 * f) * mix(1., kruste(p_, sicht), .75), 0., 1.)) * W.z; alb += vec3(.03, .02, .02) * W.z; ro += .75 * W.z;
 	}
 	if (W.w > .002) {
 		vec2 d = vec2(texture(rausch_tex, p_ / 160. + TIME * .004).r, texture(rausch_tex, p_ / 160. - TIME * .003 + .5).r) - .5; float f = texture(rausch_tex, p_ / 90. + d * .55 + TIME * .003).r, g = texture(rausch_tex, p_ / 38. - d * .9).a;

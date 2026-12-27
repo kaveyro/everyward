@@ -78,6 +78,7 @@ var schatten := true
 var m_ausgabe: ShaderMaterial
 var daten := "/daten/" if OS.has_feature("web") else "res://data/"      # im Browser legt web/quelle/start.js die Dateien dort ab
 var stufe := 2                     # Grafik: 0 niedrig, 1 mittel, 2 hoch
+var finger: CanvasLayer
 var meldet := "melden" in OS.get_cmdline_user_args()      # Browsertest: Lage nach window.LAGE schreiben
 var selbst := false                # Stufe selbst senken, wenn es ruckelt
 var gras: MultiMeshInstance3D
@@ -87,7 +88,7 @@ var einfach := RenderingServer.get_current_rendering_method() == "gl_compatibili
 
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args(); Einst.lade(); if Einst.w.sprache != "": Texte.sprache = Einst.w.sprache
-	if OS.has_feature("web"): stufe = 1
+	if OS.has_feature("web"): stufe = 0 if "finger" in a else 1
 	if Einst.w.stufe >= 0: stufe = clampi(Einst.w.stufe, 0, 2)
 	selbst = OS.has_feature("web") and Einst.w.stufe < 0      # selbst gewaehlt heisst gewollt
 	for x in a:
@@ -122,6 +123,7 @@ func _ready() -> void:
 	hud = preload("res://scripts/anzeige.gd").new(); hud.welt = self; add_child(hud)
 	film = preload("res://scripts/film.gd").new(); film.welt = self; add_child(film)
 	menue = preload("res://scripts/menue.gd").new(); menue.welt = self; add_child(menue)
+	finger = preload("res://scripts/finger.gd").new(); finger.welt = self; add_child(finger)
 	setze_stufe(stufe)
 	for x in a:
 		if x == "film": film.start()

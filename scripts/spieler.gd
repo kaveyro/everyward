@@ -46,8 +46,9 @@ func _unhandled_input(e: InputEvent) -> void:      # Menue, Fotomodus und Einste
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: welt.film.stopp(); welt.hud.melde(Texte.t("frei")); welt.menue.fange()
 		elif e is InputEventMouseMotion and e.relative.length() > 3. and welt.hud.tipp_t < 0.: welt.hud.melde(Texte.t("rundtipp"), 3.)
 		return
-	if e is InputEventMouseMotion and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or web and e.button_mask & MOUSE_BUTTON_MASK_LEFT): gier -= e.relative.x * .0021 * Einst.w.maus; neig = clampf(neig - e.relative.y * .0021 * Einst.w.maus * (-1. if Einst.w.umkehr else 1.), -1.5, 1.5)
-	if e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED: welt.menue.fange()
+	if e is InputEventMouse and e.device == InputEvent.DEVICE_ID_EMULATION: return      # Finger: scripts/finger.gd
+	if e is InputEventMouseMotion and (Einst.maus_da() or web and e.button_mask & MOUSE_BUTTON_MASK_LEFT): gier -= e.relative.x * .0021 * Einst.w.maus; neig = clampf(neig - e.relative.y * .0021 * Einst.w.maus * (-1. if Einst.w.umkehr else 1.), -1.5, 1.5)
+	if e is InputEventMouseButton and e.pressed and not Einst.maus_da(): welt.menue.fange()
 	if auto != null: return
 	if e.is_action_pressed("film"): welt.film.start(); return
 	if e.is_action_pressed("flug"): fliegt = not fliegt; if fliegt: tempo.y = maxf(tempo.y, 7.)

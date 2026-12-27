@@ -41,14 +41,17 @@ func _ready() -> void:
 	var band := StyleBoxFlat.new(); band.bg_color = Color(.045, .05, .085, .72); band.set_content_margin_all(12); leiste.add_theme_stylebox_override("normal", band); leiste.offset_top = -56.; leiste.offset_bottom = 0.
 	blende = ColorRect.new(); blende.set_anchors_preset(Control.PRESET_FULL_RECT); blende.color = Color(1, 1, 1, 0); blende.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(blende)
 	_laut(); if not Einst.w.vollbild and not web and Einst.merken: get_window().mode = Window.MODE_WINDOWED
-	if not web and Einst.merken: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if not web and Einst.merken: Einst.maus_fangen(true)
 func _text(g: int) -> Label:
 	var l := Label.new(); l.label_settings = welt.hud._schrift(g); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; return l
 func _laut() -> void:
 	var v: float = Einst.w.laut * (.4 if offen else 1.); AudioServer.set_bus_volume_db(0, linear_to_db(maxf(v * v, .00001))); AudioServer.set_bus_mute(0, v < .005)
 
 # ------------------------------------------------------------------ Maus und Vollbild
-func fange() -> void: fang = 2.6; fang_t = 0.
+func fange() -> void: fang = 0. if welt.finger and welt.finger.an else 2.6; fang_t = 0.
+func finger_menue() -> void:
+	if foto: _foto_ende()
+	else: oeffne()
 func vollbild() -> void:
 	if web: JavaScriptBridge.eval("window.vollbild && window.vollbild()"); return
 	Einst.w.vollbild = not ist_vollbild(); get_window().mode = Window.MODE_FULLSCREEN if Einst.w.vollbild else Window.MODE_WINDOWED; Einst.sichere()
@@ -59,7 +62,7 @@ func oeffne(s := "") -> void:
 	if offen: _seite(s); return
 	if foto: _foto_ende()
 	if welt.film.an: welt.film.stopp()
-	offen = true; auf_t = Time.get_ticks_msec(); fang = 0.; get_tree().paused = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; welt.hud.visible = false; flaeche.visible = true; _laut(); _liste(); _seite(s)
+	offen = true; auf_t = Time.get_ticks_msec(); fang = 0.; get_tree().paused = true; Einst.maus_fangen(false); welt.hud.visible = false; flaeche.visible = true; _laut(); _liste(); _seite(s)
 func schliesse(maus := true) -> void:
 	offen = false; seite = ""; get_tree().paused = false; Einst.sichere(); welt.hud.visible = true; _laut(); if maus: fange()
 	var f := get_viewport().gui_get_focus_owner(); if f: f.release_focus()
@@ -127,11 +130,11 @@ func _atlas() -> void:
 		var da: bool = Einst.funde.has("w%d" % w if w < 8 else ["oben", "innen"][w - 8]); var z := _zeile(rechts, "", 66., 30); z.an = da; z.name = "z%d" % w
 		if w < 8:
 			z.text = Texte.t("titel")[w] if da else Texte.t("namen")[w].capitalize(); z.punkt = welt.FARBE[w]
-			for q in [["b", 400, "bau"], ["t", 690, "tier"]] if da else []: var j: bool = Einst.funde.has(q[0] + str(w)); z.spalten.append([q[1], Texte.t(q[2])[w] if j else "·  ·  ·", 1. if j else .5])
+			for q in [["b", 400, "bau"], ["t", 725, "tier"]] if da else []: var j: bool = Einst.funde.has(q[0] + str(w)); z.spalten.append([q[1], Texte.t(q[2])[w] if j else "·  ·  ·", 1. if j else .5])
 			if not da: z.spalten.append([400, un, 1.])
 		else:
 			z.text = Texte.t("obenkurz" if w == 8 else "innenkurz"); z.punkt = Color(.8, .85, 1.) if w == 8 else Color(1., .8, .5); z.spalten.append([400, Texte.t("planet" if w == 8 else "herz") if da else un, 1.])
-		if da: z.spalten.append([980, Texte.t("reisen"), .9]); z.gewaehlt.connect(_reise.bind(w))
+		if da: z.spalten.append([1000, Texte.t("reisen"), .9]); z.gewaehlt.connect(_reise.bind(w))
 		else: z.focus_mode = Control.FOCUS_NONE; z.mouse_default_cursor_shape = Control.CURSOR_ARROW; for c in z.mouse_entered.get_connections(): z.mouse_entered.disconnect(c.callable)
 func _reise(w: int) -> void: schliesse(); _blende(welt.versetze.bind(w))
 func _blende(tun: Callable) -> void:
@@ -139,7 +142,7 @@ func _blende(tun: Callable) -> void:
 
 # ------------------------------------------------------------------ Steuerung
 func _steuerung() -> void:
-	for x in Texte.t("steu"):
+	for x in Texte.t("steu_f" if welt.finger.an else "steu"):
 		if web and x[1] == "F12": continue
 		var c := Control.new(); c.custom_minimum_size = Vector2(1120, 56); rechts.add_child(c)
 		for i in 3: var l := _text(28); l.text = x[i] % (Texte.tief() + (" / C" if not web else "")) if "%s" in x[i] else x[i]; l.position = Vector2([26., 690., 900.][i], 8.); l.modulate.a = [1., 1., .7][i]; c.add_child(l)
@@ -148,7 +151,7 @@ func _steuerung() -> void:
 func _foto_an() -> void:
 	if offen: schliesse(false)
 	if welt.film.an: welt.film.stopp()
-	var k: Camera3D = welt.spieler.kamera; foto = true; f_weg = false; get_tree().paused = true; welt.hud.visible = false; f_ort = k.global_position; f_gier = k.global_rotation.y; f_neig = k.global_rotation.x; f_roll = 0.; f_sicht = k.fov; leiste.text = Texte.t("foto"); leiste.visible = true; auf_t = Time.get_ticks_msec(); fange()
+	var k: Camera3D = welt.spieler.kamera; foto = true; f_weg = false; get_tree().paused = true; welt.hud.visible = false; f_ort = k.global_position; f_gier = k.global_rotation.y; f_neig = k.global_rotation.x; f_roll = 0.; f_sicht = k.fov; leiste.text = Texte.t("foto_f" if welt.finger.an else "foto"); leiste.visible = true; auf_t = Time.get_ticks_msec(); fange()
 func _foto_ende() -> void: foto = false; leiste.visible = false; get_tree().paused = false; welt.hud.visible = true; welt.spieler.kamera.position = Vector3.ZERO
 func _foto_lauf(dt: float) -> void:
 	var k: Camera3D = welt.spieler.kamera; var ein := Input.get_vector("li", "re", "vor", "zur"); var bl := Input.get_vector("bli", "bre", "bho", "bti"); f_gier -= bl.x * dt * 1.6; f_neig = clampf(f_neig - bl.y * dt * 1.2, -1.55, 1.55)
@@ -166,7 +169,7 @@ func bild() -> void:
 		DirAccess.make_dir_absolute(ProjectSettings.globalize_path("res://bilder")); if not FileAccess.file_exists("res://bilder/.gdignore"): FileAccess.open("res://bilder/.gdignore", FileAccess.WRITE).close()      # sonst landeten Fotos in der Browserfassung
 		im.save_png("res://bilder/" + n); n = "bilder/" + n
 	welt.hud.visible = hv; leiste.visible = lv; f_weg = false; blende.color.a = .7; create_tween().tween_property(blende, "color:a", 0., .5)
-	if foto: leiste.text = Texte.t("bild") % n; get_tree().create_timer(2.5).timeout.connect(func(): leiste.text = Texte.t("foto"))
+	if foto: leiste.text = Texte.t("bild") % n; get_tree().create_timer(2.5).timeout.connect(func(): leiste.text = Texte.t("foto_f" if welt.finger.an else "foto"))
 	else: welt.hud.melde(Texte.t("bild") % n)
 
 # ------------------------------------------------------------------ Eingaben
@@ -189,10 +192,11 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("stufe"): setze_stufe((welt.stufe + 1) % 3); welt.hud.melde(Texte.t("stufe")[welt.stufe])
 	elif e.is_action_pressed("sprache"): wechsle_sprache(); welt.hud.melde("Deutsch" if Texte.sprache == "de" else "English")
 	elif foto:
-		if e is InputEventMouseMotion and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or e.button_mask & MOUSE_BUTTON_MASK_LEFT): var f: float = .0021 * Einst.w.maus * f_sicht / 74.; f_gier -= e.relative.x * f; f_neig = clampf(f_neig - e.relative.y * f * (-1. if Einst.w.umkehr else 1.), -1.55, 1.55)
+		if e is InputEventMouse and e.device == InputEvent.DEVICE_ID_EMULATION: pass      # Finger: scripts/finger.gd
+		elif e is InputEventMouseMotion and (Einst.maus_da() or e.button_mask & MOUSE_BUTTON_MASK_LEFT): var f: float = .0021 * Einst.w.maus * f_sicht / 74.; f_gier -= e.relative.x * f; f_neig = clampf(f_neig - e.relative.y * f * (-1. if Einst.w.umkehr else 1.), -1.55, 1.55)
 		elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: f_sicht = clampf(f_sicht * (.93 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.075), 12., 110.)
 		elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and not frisch:
-			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: bild()
+			if Einst.maus_da(): bild()
 			else: fange()
 		elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_ENTER, KEY_KP_ENTER] or e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_Y: bild()
 	else: weg = false
@@ -205,11 +209,11 @@ func _kurz(s: String) -> void:                     # dieselbe Taste oeffnet und 
 func _process(dt: float) -> void:
 	weich = move_toward(weich, 1. if offen else 0., dt * 6.); breit = lerpf(breit, 1. if seite != "" else 0., 1. - exp(-dt * 12.)); flaeche.modulate.a = weich; flaeche.visible = weich > 0.; schleier.material.set_shader_parameter("breit", breit)
 	if foto: _foto_lauf(minf(dt, .1))
-	var jetzt := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	var jetzt := Einst.maus_da()
 	if fang > 0.:
 		fang -= dt; fang_t -= dt
 		if jetzt or offen: fang = 0.
-		elif fang_t <= 0.: fang_t = .45; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		elif fang_t <= 0.: fang_t = .45; Einst.maus_fangen(true)
 		if fang <= 0. and web and not jetzt and not offen and not foto: welt.hud.melde(Texte.t("klick"), 4.)
 	if web:
 		if gefangen and not jetzt and not offen:
@@ -219,4 +223,4 @@ func _process(dt: float) -> void:
 		if welt.meldet: _lage()
 func _lage() -> void:                              # fuer tests/bedienung.mjs
 	var s = welt.spieler; var z = get_viewport().gui_get_focus_owner(); var p = s.kamera.global_position
-	JavaScriptBridge.eval("window.LAGE=%s" % JSON.stringify({x = s.position.x, y = s.position.y, z = s.position.z, gier = s.gier, neig = s.neig, fliegt = s.fliegt, jetzt = welt.jetzt, kosmos = welt.kosmos, innen = welt.innen, stufe = welt.stufe, sprache = Texte.sprache, film = welt.film.an, maus = Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, menue = offen, seite = seite, foto = foto, zeile = z.text if z is Zeile else "", funde = Einst.funde.keys(), kx = p.x, kz = p.z, kfov = s.kamera.fov, zeit = welt.zeit, einst = Einst.w}))
+	JavaScriptBridge.eval("window.LAGE=%s" % JSON.stringify({x = s.position.x, y = s.position.y, z = s.position.z, gier = s.gier, neig = s.neig, fliegt = s.fliegt, jetzt = welt.jetzt, kosmos = welt.kosmos, innen = welt.innen, stufe = welt.stufe, sprache = Texte.sprache, film = welt.film.an, maus = Einst.maus_da(), menue = offen, seite = seite, foto = foto, finger = welt.finger.an, zeile = z.text if z is Zeile else "", funde = Einst.funde.keys(), kx = p.x, kz = p.z, kfov = s.kamera.fov, zeit = welt.zeit, einst = Einst.w}))

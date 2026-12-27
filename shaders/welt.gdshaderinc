@@ -71,6 +71,8 @@ vec3 drehe(vec3 v, float a, vec2 r) {
 	return vec3(v.x + r.x * (nd - d), -d * s + v.y * c, v.z + r.y * (nd - d));
 }
 float hash1(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+// Lava vor den Fuessen: Kruste, die langsam reisst, und weniger Leuchten, sonst waere das ganze Bild weiss
+float kruste(vec2 p, float sicht) { float a = texture(rausch_tex, p / 9. + vec2(TIME * .003, -TIME * .002)).r * .6 + texture(rausch_tex, p / 3.1 - TIME * .002).g * .4, n = smoothstep(120., 15., sicht); return mix(1., .30 + .55 * smoothstep(.56, .34, a), n); }
 vec3 lava(float x) { return mix(mix(vec3(.25, .008, .0), vec3(1., .13, .01), smoothstep(.0, .5, x)), vec3(1., .62, .16), smoothstep(.45, 1., x)) * (x * 1.2 + x * x * 2.2); }
 bool jenseits(vec2 p) { float l = distance(p, spieler.xz); return abs(kruemm) * FERN < PI && l > FERN - 30. * texture(rausch_tex, p * .01).r; }
 
@@ -82,7 +84,7 @@ vec3 traum(vec3 d, bool grob) {
 	float y = max(d.y, 0.); vec3 c = mix(vec3(.085, .050, .20), vec3(.004, .005, .030), pow(y, .40)); c += vec3(.03, .13, .26) * exp(-y * 10.) * .32;
 	vec3 gz = normalize(vec3(-.52, .60, -.60)), gu = normalize(cross(gz, vec3(0., 1., 0.))), gv = cross(gu, gz);          // Spiralgalaxie
 	float gd = dot(d, gz); if (gd > .2) { vec2 q = vec2(dot(d, gu), dot(d, gv)) / gd; q = mat2(vec2(.88, .47), vec2(-.47, .88)) * q; q.y *= 1.9; float l = length(q), a = atan(q.y, q.x) - TIME * .006;
-		float arm = pow(.5 + .5 * cos(2. * a + 5.2 * log(l + .03)), 2.2), st = .45 + 1.1 * r3(q * 1.7 + a * .02); float hell = exp(-l * 3.4);
+		float arm = pow(.5 + .5 * cos(2. * a + 5.2 * log(l + .03)), 2.2), st = .45 + 1.1 * r3(q * 1.7 + vec2(cos(a), sin(a)) * .03); float hell = exp(-l * 3.4);
 		c += (mix(vec3(1., .78, .55), vec3(.42, .42, 1.), smoothstep(.03, .34, l)) * hell * (.25 + 1.5 * arm * st) + vec3(1., .25, .55) * hell * arm * smoothstep(.60, .78, r3(q * 4.3)) * 1.6 + vec3(1., .85, .65) * exp(-l * 22.) * 1.1) * .62 * smoothstep(1.05, .35, l); }
 	c += milch(d.zxy) * .75 * smoothstep(0., .3, y);
 	for (int k = 0; k < 3; k++) { float f = float(k); vec2 q = d.xz / (y + .16) * (.5 + f * .16); float w = r3(q * .05 + f * .3 + vec2(TIME * .002, 0.)), b = abs(r3(q * .034 + w * .25 + f * .17) - .5); c += mix(vec3(.10, .75, 1.), vec3(.75, .18, 1.), f * .5) * smoothstep(.05, 0., b) * (.3 + r3(q * .5 + w)) * .115 * smoothstep(.03, .22, y) * smoothstep(1., .5, y); }

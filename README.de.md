@@ -18,7 +18,7 @@ Eine begehbare Fantasiewelt. Sie beginnt als leeres Papier. Deine Bewegung bring
 | ![Innen](docs/inside.jpg) | | |
 
 ## Starten
-- **Browser:** [kaveyro.github.io/everyward](https://kaveyro.github.io/everyward/?lang=de), 60 MB, braucht Tastatur, Maus und eine ordentliche Grafikkarte. Stockt es, hilft `G` oder `?quality=low` in der Adresse. Dort gibt es weniger Gras und keine Spiegelungen, Kontaktschatten und Nebelstrahlen aus dem Bildraum.
+- **Browser:** [kaveyro.github.io/everyward](https://kaveyro.github.io/everyward/?lang=de), 60 MB, am besten mit Tastatur, Maus und einer ordentlichen Grafikkarte. Handy und Tablet bekommen Touch-Steuerung und niedrige Grafik, geprüft ist das bisher nur auf einem nachgestellten Handy. Stockt es, hilft `G` oder `?quality=low` in der Adresse. Dort gibt es weniger Gras und keine Spiegelungen, Kontaktschatten und Nebelstrahlen aus dem Bildraum.
 - **Windows, volle Grafik:** Godot 4.8 nach `C:\Godot` legen, `Start Everyward.bat` doppelklicken, mit `L` auf Deutsch umschalten. `T` startet den Rundflug.
 
 | | Name | Gelände | Bauwerk | Tier |
@@ -55,6 +55,8 @@ Der Atlas im Menü füllt sich beim Gehen: acht Welten, ihre Bauwerke und Tiere,
 | Vollbild, Steuerung | F11, H | Steuerkreuz hoch |
 | Bild speichern (Windows) | F12 | |
 
+Touch: Der linke Daumen geht, weiter hinausgeschoben läuft er. Rechts wischen zum Umsehen. Die zwei Pfeile heben ab und sinken, die Striche oben rechts öffnen das Menü.
+
 ## Aufbau
 - `blender/gelaende.py`: acht Gelände von 2048 × 2048 m auf gemeinsamer Grundform, nahtlos gekachelt, mit Regen-Erosion. `bash blender/gelaende.sh sued` rechnet nur eine Wahrheit neu.
 - `blender/wesen.py` + `kit.py`: alle Modelle in drei Detailstufen. Jeder Ast und Stein trägt Drehpunkt und Geburtszeit, Umgebungslicht ist in Cycles gebacken. `bash blender/wesen.sh baum bau` baut einzelne Gruppen. Die Skripte legen auch `blender/szenen/*.blend` zum Ansehen an, diese Dateien liegen nicht im Repository.
@@ -62,6 +64,7 @@ Der Atlas im Menü füllt sich beim Gehen: acht Welten, ihre Bauwerke und Tiere,
 - `blender/texturen.py`, `blender/klang.py`: Bodenschichten, Blattkarten, Klangflächen. Es werden keine fremden Dateien benutzt.
 - `shaders/welt.gdshaderinc`: die Regeln der Welt. `wahrheit()` sagt, was an einem Ort gerade gilt, `biege()` krümmt die Ebene zum Planeten oder zur Hohlwelt. `scripts/welt.gd` rechnet dieselbe Höhe für den Spieler nach. Änderungen immer an beiden Stellen machen. Nummern: 0–3 Nord, Ost, Süd, West; 4–7 Nordost, Südost, Südwest, Nordwest; 8 noch ungeboren. Die Gewichte stecken in zwei Vektoren (`W`, `V`).
 - `scripts/texte.gd`: alle sichtbaren Texte auf Englisch und Deutsch.
+- `scripts/finger.gd`: Touch-Steuerung.
 - `scripts/menue.gd`: Menü, Atlas, Fotomodus und Vollbild, `scripts/zeile.gd` zeichnet eine Menüzeile, `scripts/einstellungen.gd` sichert Einstellungen und Entdeckungen in `user://everyward.cfg`.
 - `scripts/spieler.gd`: Bewegung, und wann eine Richtung als eindeutig gilt (`_richtung`). `scripts/film.gd`: Ablauf des Rundflugs.
 
@@ -73,6 +76,9 @@ Der Browser rechnet mit Godots Compatibility-Renderer. Himmel, Dunst und Farben 
 
 ## Prüfen
 - `node tests/browser.mjs "http://localhost:8426/index.html?args=melden" --ablauf=tests/bedienung.mjs --vorab=tests/lauscher.js` bedient die Browserfassung in einem eigenen Chrome, ohne `--ablauf` misst es Ladezeit und Bildrate.
+- `tests/finger.mjs` (mit `--handy --gross=844x390`) bedient die Touch-Steuerung auf einem nachgestellten Handy, `tests/sonder.mjs` prüft Hintergrund-Tab und verlorene Grafikkarte, beide über `--ablauf`.
+- `tests/streif.gd` nimmt zufällige Orte in allen Welten auf, `bash tests/punkte.sh` sucht darin schwarze Punkte.
+- `bash tests/browseralle.sh [Adresse]` führt alle Browsertests unsichtbar aus.
 - `bash tests/menue.sh` bedient Menü, Atlas, Fotomodus und Rundflug mit echten Tasten und Mausklicks und reist zu jedem Ort.
 - `bash tests/web.sh` stellt beide Renderer in allen acht Welten nebeneinander.
 - `bash tests/bild.sh name:wahrheit,x,hoehe,z,blick,neigung` legt ein Bild in `shots/` ab und nennt Bildzeit und Dreiecke.

@@ -21,7 +21,7 @@ void vertex() { float la = 0.; vec2 lr = vec2(1., 0.);
 	if (wi > 0.) { float l = TIME * (wahr == 3 || wahr > 5 ? .7 : 1.5) + p.x * .05 + p.y * .04; float st = length(B[0]); wl.xz += wi * st * (wahr == 3 ? .55 : wahr == 6 ? .42 : .3) * vec2(sin(l + ph + v.y * .35), cos(l * .83 + ph + v.x * .4)); if (art == 3) wl += wi * .35 * st * sin(TIME * 3.1 + v.x * 7. + v.z * 5.); }
 	if (art == 4) { float pu = sin(TIME * 1.15 + ph), y = clamp(-VERTEX.y / 34., 0., 1.), r = 1. + (VERTEX.y > -9. ? .10 * pu * (1. - clamp(VERTEX.y / 9., -.6, 1.)) : .06 * pu); wl.xz *= r; wl.y += pu * 1.1; wl.xz += 3.4 * y * y * vec2(sin(TIME * .8 + VERTEX.y * .16 + ph), cos(TIME * .66 + VERTEX.y * .14 + ph)); }
 	if (art == 6) { float hh = max(VERTEX.y - CUSTOM0.y, 0.); wl.xz += length(B[0]) * .10 * hh * vec2(sin(TIME * .6 - hh * .5 + ph), cos(TIME * .47 - hh * .43 + ph)); }   // Rauch
-	lf = wl; nf = normalize(B * n); float yo;
+	lf = wl; nf = B * n; nf = dot(nf, nf) > 1e-12 ? normalize(nf) : vec3(0., 1., 0.); float yo;
 	if (klasse == 2) yo = o.y + (wahr == 1 || wahr == 4 ? 0. : 3.5 * sin(TIME * .35 + ph));
 	else { Ort w = wahrheit(p); yo = hoehe(p, w) + o.y; }
 	vec3 welt; vec3 nw;
@@ -33,7 +33,8 @@ void vertex() { float la = 0.; vec2 lr = vec2(1., 0.);
 }
 void fragment() {
 	if (klasse == 0) { float na = length(VERTEX); if (na < 2.4 && na < .7 + 1.7 * hash1(floor(FRAGCOORD.xy))) discard; }   // was am Auge klebt, loest sich auf
-	vec3 c = COLOR.rgb * COLOR.rgb; float ao = COLOR.a, e = UV2.x; vec3 em = vec3(0.); float ro = .8; vec3 N = NORMAL;
+	vec4 cl = clamp(COLOR, 0., 1.); vec3 c = cl.rgb * cl.rgb; float ao = cl.a, e = max(UV2.x, 0.);      // Kantenglaettung rechnet ueber den Dreiecksrand hinaus, unter null gaebe das schwarze Punkte
+	 vec3 em = vec3(0.); float ro = .8; vec3 N = dot(NORMAL, NORMAL) > 1e-6 ? NORMAL : VIEW;      // gegenlaeufige Normalen heben sich auf, das gaebe schwarze Punkte
 	if (art == 6) {                                                       // Rauch aus den Schloten
 		float f = texture(rausch_tex, UV * .42 + vec2(same * 3. + c.r * 7., TIME * .045)).r * .65 + texture(rausch_tex, UV * 1.3 + vec2(same, TIME * .10)).r * .45, l = length(UV * 2. - 1.); if (f + (1. - l) * .9 < .62 || l > 1.) discard;
 		c *= .6 + 1.4 * f; ro = 1.; em = lava(clamp(e * f * 1.2, 0., 1.)) * .9 + vec3(.20, .030, .022) * f * f * .45; e = 0.; N = normalize(N + vec3(UV * 2. - 1., .6).xyz * vec3(1., -1., 1.));
@@ -77,6 +78,6 @@ void fragment() {
 		float blau = smoothstep(.10, .35, c.b - c.r), gl = hash1(floor(lf.xz * 5. + lf.y * 3.7)); em += c * (rim * .8 + .06) * blau + vec3(.30, .30, 1.) * rim * .18; em += vec3(.7, .75, 1.) * step(.996, gl) * blau * (.5 + .5 * sin(TIME * 2. + gl * 9e3)) * 1.6; ro = mix(.65, .14, blau); SPECULAR = .6; BACKLIGHT = c * .5 * blau; e *= .75 + .25 * sin(TIME * .9 + same * 11. + lf.x * .7);
 	}
 	if (art == 5) { float r = texture(rausch_tex, (lf.yz + lf.xy) / 9.).g; float bl = smoothstep(.0, .05, r); em += c * e * (.35 + 1.1 * bl) * (wahr == 0 ? .62 : wahr == 4 ? .75 : 1.2); if (wahr == 0) em *= vec3(.55, .8, 1.) + .5 * (c - .5); c *= .3; e = 0.; ro = .1; }
-	em += c * e * 1.7; em += FARBE[wahr] * glut * (.5 + rim) * 1.6;
-	ALBEDO = c; AO = ao; AO_LIGHT_AFFECT = .45; ROUGHNESS = ro; EMISSION = schub(em, OUTPUT_IS_SRGB); NORMAL = N;
+	em += c * e * 1.7; em += FARBE[wahr] * max(glut, 0.) * (.5 + rim) * 1.6;
+	ALBEDO = c; AO = ao; AO_LIGHT_AFFECT = .45; ROUGHNESS = ro; EMISSION = schub(max(em, vec3(0.)), OUTPUT_IS_SRGB); NORMAL = normalize(N);
 }

@@ -1,21 +1,26 @@
 // Laedt gepacktes Programm und Daten, legt sie in Godots Dateisystem und startet die Welt.
 (() => {
-  const $ = id => document.getElementById(id), merk = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) { return null; } }, lang = new URLSearchParams(location.search).get('lang') || merk('everyward-lang'), de = lang === 'de', stufe = new URLSearchParams(location.search).get('quality');
+  const $ = id => document.getElementById(id), merk = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch (e) { return null; } }, lang = new URLSearchParams(location.search).get('lang') || merk('everyward-lang'), de = lang === 'de', stufe = new URLSearchParams(location.search).get('quality'), finger = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
   const T = de ? {
     motto: 'Die Welt wird, wohin du gehst. Acht Richtungen, acht Welten.', laden: m => `Lädt: ${m}`, falten: 'Die Welt wird entfaltet …', malen: (a, b) => `Farben werden gemischt: ${a} / ${b}`, los: 'Losgehen', fertig: 'Bereit',
     voll: 'Im Vollbild', tasten: [['WASD + Maus', 'gehen und umsehen'], ['Leertaste zweimal', 'abheben'], ['C', 'sinken'], ['T', 'Rundflug an und aus'], ['Esc', 'Menü']],
-    fuss: '<a href="?lang=en">English</a> &nbsp;·&nbsp; <a href="https://github.com/kaveyro/everyward">Quelltext</a> &nbsp;·&nbsp; mit Ton &nbsp;·&nbsp; <a href="licenses.txt">Lizenzen</a>', handy: 'Everyward braucht Tastatur und Maus und eine ordentliche Grafikkarte. Am Computer öffnen lohnt sich.', trotzdem: 'Trotzdem laden',
+    fuss: '<a href="?lang=en">English</a> &nbsp;·&nbsp; <a href="https://github.com/kaveyro/everyward">Quelltext</a> &nbsp;·&nbsp; mit Ton &nbsp;·&nbsp; <a href="licenses.txt">Lizenzen</a>', handy: m => `Lädt ${m} MB, am besten im WLAN. Am Computer sieht die Welt am schönsten aus.`, trotzdem: 'Welt laden', drehen: 'Dreh dein Gerät quer', weg: 'Die Grafikkarte hat die Welt verloren. Neu laden hilft.', neu: 'Neu laden', griffe: [['Linker Daumen', 'gehen'], ['Rechts wischen', 'umsehen'], ['Pfeil hoch zweimal', 'abheben'], ['Striche oben rechts', 'Menü, Rundflug']],
     fehlt: 'Dieser Browser kann die Welt nicht darstellen: ', fehler: 'Das Laden ist fehlgeschlagen: ' } : {
     motto: 'The world becomes where you go. Eight directions, eight worlds.', laden: m => `Loading: ${m}`, falten: 'Unfolding the world …', malen: (a, b) => `Mixing colours: ${a} / ${b}`, los: 'Start walking', fertig: 'Ready',
     voll: 'In fullscreen', tasten: [['WASD + mouse', 'walk and look around'], ['Space twice', 'take off'], ['C', 'descend'], ['T', 'guided tour on and off'], ['Esc', 'menu']],
-    fuss: '<a href="?lang=de">Deutsch</a> &nbsp;·&nbsp; <a href="https://github.com/kaveyro/everyward">Source code</a> &nbsp;·&nbsp; with sound &nbsp;·&nbsp; <a href="licenses.txt">Licences</a>', handy: 'Everyward needs a keyboard, a mouse and a decent graphics card. It is worth opening on a computer.', trotzdem: 'Load anyway',
+    fuss: '<a href="?lang=de">Deutsch</a> &nbsp;·&nbsp; <a href="https://github.com/kaveyro/everyward">Source code</a> &nbsp;·&nbsp; with sound &nbsp;·&nbsp; <a href="licenses.txt">Licences</a>', handy: m => `Loads ${m} MB, best on Wi-Fi. The world looks its best on a computer.`, trotzdem: 'Load the world', drehen: 'Turn your device sideways', weg: 'The graphics card has lost the world. Reloading helps.', neu: 'Reload', griffe: [['Left thumb', 'walk'], ['Swipe on the right', 'look around'], ['Arrow up twice', 'take off'], ['Lines at the top right', 'menu, guided tour']],
     fehlt: 'This browser cannot show the world: ', fehler: 'Loading failed: ' };
   window.spracheMerken = l => merk('everyward-lang', l); if (lang) spracheMerken(de ? 'de' : 'en');
   // Vollbild fuer die ganze Seite. Wo der Browser es erlaubt, kommt Esc dabei als Taste im Spiel an, statt das Vollbild zu beenden.
-  window.vollbild = () => { const d = document; if (d.fullscreenElement) return d.exitFullscreen(); return d.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.then(() => navigator.keyboard?.lock?.(['Escape']))?.catch(() => {}); };
+  window.vollbild = () => { const d = document; if (d.fullscreenElement) return d.exitFullscreen(); return d.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.then(() => finger ? screen.orientation?.lock?.('landscape') : navigator.keyboard?.lock?.(['Escape']))?.catch(() => {}); };
   addEventListener('keydown', e => { if (e.key === 'F11') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) vollbild(); } }, true);
-  document.documentElement.lang = de ? 'de' : 'en'; $('motto').textContent = T.motto; $('fuss').innerHTML = T.fuss;
-  for (const [a, b] of T.tasten) { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; $('tasten').append(t, d); }
+  document.documentElement.lang = de ? 'de' : 'en'; $('motto').textContent = T.motto; $('fuss').innerHTML = T.fuss; $('drehen').textContent = T.drehen;
+  // Im Hintergrund schweigen: Der Browser haelt dort nur das Bild an, der Ton liefe weiter.
+  const toene = []; if (window.AudioContext) { const Echt = window.AudioContext; window.AudioContext = class extends Echt { constructor(...a) { super(...a); toene.push(this); } }; }
+  document.addEventListener('visibilitychange', () => { for (const t of toene) if (document.hidden) { if (t.state === 'running') { t.still = true; t.suspend(); } } else if (t.still) { t.still = false; t.resume(); } });
+  // Geht die Grafikkarte verloren (Treiber, Ruhezustand, wenig Speicher), sagt die Startseite, was hilft.
+  addEventListener('webglcontextlost', e => { if (e.target !== $('canvas')) return; e.preventDefault(); e.stopImmediatePropagation(); document.exitPointerLock?.(); $('start').classList.remove('weg'); $('start').inert = false; stand(T.weg); $('voll').hidden = true; const b = $('los'); b.textContent = T.neu; b.hidden = false; b.onclick = () => location.reload(); b.focus(); }, true);
+  for (const [a, b] of finger ? T.griffe : T.tasten) { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; $('tasten').append(t, d); }
   const stand = s => { $('stand').textContent = s; }, balken = w => { $('balken').firstElementChild.style.width = w * 100 + '%'; $('balken').setAttribute('aria-valuenow', Math.round(w * 100)); };
   const gl = document.createElement('canvas').getContext('webgl2');
   if (!gl || typeof DecompressionStream === 'undefined') { $('balken').hidden = true; stand(T.fehlt + (gl ? 'DecompressionStream' : 'WebGL 2')); return; }
@@ -46,14 +51,14 @@
     // Godot fragt nach index.wasm: aus dem Speicher antworten
     const echt = window.fetch; window.fetch = (u, o) => String(u && u.url || u).split('?')[0].endsWith('index.wasm') ? Promise.resolve(new Response(wasm, { headers: { 'Content-Type': 'application/wasm' } })) : echt(u, o);
     stand(T.falten); await new Promise(r => setTimeout(r, 50));
-    const args = ['--main-pack', 'index.pck', '--', de ? 'lang=de' : 'lang=en']; if (stufe in { low: 0, medium: 1, high: 2 }) args.push('stufe=' + { low: 0, medium: 1, high: 2 }[stufe]); if (halb) args.push('halb'); const mehr = new URLSearchParams(location.search).get('args'); if (mehr) args.push(...mehr.split(','));
+    const args = ['--main-pack', 'index.pck', '--', de ? 'lang=de' : 'lang=en']; if (stufe in { low: 0, medium: 1, high: 2 }) args.push('stufe=' + { low: 0, medium: 1, high: 2 }[stufe]); if (halb) args.push('halb'); if (finger) args.push('finger'); const mehr = new URLSearchParams(location.search).get('args'); if (mehr) args.push(...mehr.split(','));
     const m = new Engine(Object.assign({}, GODOT_CONFIG, { args, mainPack: 'index.pck', canvas: $('canvas'), focusCanvas: false }));
     await m.init('index'); zeit('wasm'); m.copyToFS('index.pck', pck); entpacken(daten, (n, d) => m.copyToFS('/daten/' + n, d)); zeit('entpackt'); balken(.97); await new Promise(r => setTimeout(r, 50));
     await m.start({ args }); zeit('gestartet'); balken(1); stand(T.fertig); $('balken').hidden = true;
     const los = $('los'), voll = $('voll'); los.textContent = T.los; los.hidden = false; los.focus(); voll.textContent = T.voll; voll.hidden = !document.fullscreenEnabled;
-    los.onclick = voll.onclick = e => { window.DRIN = true; $('start').classList.add('weg'); $('start').inert = true; $('canvas').focus(); if (e.currentTarget === voll) vollbild(); try { const p = $('canvas').requestPointerLock(); p && p.catch && p.catch(() => {}); } catch (e) {} };
+    los.onclick = voll.onclick = e => { window.DRIN = true; $('start').classList.add('weg'); $('start').inert = true; $('canvas').focus(); if (e.currentTarget === voll) vollbild(); if (!finger) try { const p = $('canvas').requestPointerLock(); p && p.catch && p.catch(() => {}); } catch (e) {} };
   };
   const start = () => lade().catch(e => { console.error(e); $('balken').hidden = true; stand(T.fehler + (e && e.message || e)); });
-  if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) { $('balken').hidden = true; stand(T.handy); const b = $('los'); b.textContent = T.trotzdem; b.hidden = false; b.onclick = start; }
+  if (finger) { $('balken').hidden = true; stand(T.handy(Math.round(summe / 1e6))); const b = $('los'); b.textContent = T.trotzdem; b.hidden = false; b.onclick = start; }
   else start();
 })();
