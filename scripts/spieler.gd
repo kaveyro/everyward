@@ -27,9 +27,9 @@ const AUGE := 1.7
 func _ready() -> void:
 	kamera = Camera3D.new(); kamera.near = .08; kamera.far = 5000.; kamera.fov = 74.; add_child(kamera); kamera.current = true
 	position = Vector3(0, welt.hoehe(Vector2.ZERO) + AUGE, 0)
-	var t := {"vor": [KEY_W, KEY_UP], "zur": [KEY_S, KEY_DOWN], "li": [KEY_A, KEY_LEFT], "re": [KEY_D, KEY_RIGHT], "hoch": [KEY_SPACE], "tief": [KEY_CTRL, KEY_C], "schnell": [KEY_SHIFT], "flug": [KEY_F], "film": [KEY_T], "hilfe": [KEY_H, KEY_F1], "atlas": [KEY_M], "foto": [KEY_P], "bild": [KEY_F12], "voll": [KEY_F11], "pause": [KEY_ESCAPE], "stufe": [KEY_G], "sprache": [KEY_L]}
+	var t := {"vor": [KEY_W, KEY_UP], "zur": [KEY_S, KEY_DOWN], "li": [KEY_A, KEY_LEFT], "re": [KEY_D, KEY_RIGHT], "hoch": [KEY_SPACE], "tief": [KEY_CTRL, KEY_C], "schnell": [KEY_SHIFT], "flug": [KEY_F], "film": [KEY_T], "hilfe": [KEY_H, KEY_F1], "atlas": [KEY_M], "foto": [KEY_P], "malen": [KEY_B], "galerie": [KEY_V], "bild": [KEY_F12], "voll": [KEY_F11], "pause": [KEY_ESCAPE], "stufe": [KEY_G], "sprache": [KEY_L]}
 	if web: t.tief = [KEY_C, KEY_Q]; t.hilfe = [KEY_H]; t.voll = []; t.bild = []      # Strg+W schloesse den Tab, F11 faengt web/quelle/start.js ab, F12 gehoert dem Browser
-	var b := {"hoch": [JOY_BUTTON_A], "tief": [JOY_BUTTON_B], "schnell": [JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_SHOULDER], "flug": [JOY_BUTTON_Y], "film": [JOY_BUTTON_BACK], "hilfe": [JOY_BUTTON_DPAD_UP], "atlas": [JOY_BUTTON_DPAD_DOWN], "foto": [JOY_BUTTON_X], "pause": [JOY_BUTTON_START]}
+	var b := {"hoch": [JOY_BUTTON_A], "tief": [JOY_BUTTON_B], "schnell": [JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_SHOULDER], "flug": [JOY_BUTTON_Y], "film": [JOY_BUTTON_BACK], "hilfe": [JOY_BUTTON_DPAD_UP], "atlas": [JOY_BUTTON_DPAD_DOWN], "foto": [JOY_BUTTON_X], "malen": [JOY_BUTTON_DPAD_RIGHT], "galerie": [JOY_BUTTON_DPAD_LEFT], "pause": [JOY_BUTTON_START]}
 	var x := {"vor": [JOY_AXIS_LEFT_Y, -1], "zur": [JOY_AXIS_LEFT_Y, 1], "li": [JOY_AXIS_LEFT_X, -1], "re": [JOY_AXIS_LEFT_X, 1], "hoch": [JOY_AXIS_TRIGGER_RIGHT, 1], "tief": [JOY_AXIS_TRIGGER_LEFT, 1], "bli": [JOY_AXIS_RIGHT_X, -1], "bre": [JOY_AXIS_RIGHT_X, 1], "bho": [JOY_AXIS_RIGHT_Y, -1], "bti": [JOY_AXIS_RIGHT_Y, 1]}
 	for d in [t, b, x]:
 		for n in d:

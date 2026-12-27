@@ -38,7 +38,7 @@ func fuer_finger() -> void: mass = 1.5; rose.offset_top = -138.; klein.label_set
 func neue_wahrheit(w: int) -> void:
 	if gesehen.has(w): return
 	gesehen[w] = true; var t := ""
-	if welt.spieler.auto == null: t = {1: Texte.t("tipp1_f" if mass > 1. else "tipp1"), 2: Texte.t("tipp2"), 3: Texte.t("tipp3_f") if mass > 1. else Texte.t("tipp3") % Texte.tief()}.get(gesehen.size(), "")
+	if welt.spieler.auto == null: t = {1: Texte.t("tipp1_f" if mass > 1. else "tipp1"), 2: Texte.t("tipp2"), 3: Texte.t("tipp3_f") if mass > 1. else Texte.t("tipp3") % Texte.tief(), 4: Texte.t("tipp4_f" if mass > 1. else "tipp4"), 5: Texte.t("tipp5_f" if mass > 1. else "tipp5")}.get(gesehen.size(), "")
 	ansage(Texte.t("namen")[w], Texte.t("titel")[w], Color(.36, .08, .2) if w == 1 else Color(.05, .22, .22) if w == 4 else welt.FARBE[w].lerp(Color.WHITE, .7), t, 4.5)
 func melde(m: String, d := 2.5) -> void: tipp.text = m; tipp_t = d; ansage_t = maxf(ansage_t, 2.5); tipp.modulate = Color(1, 1, 1); tipp.label_settings.shadow_color = Color(0, 0, 0, .55)
 

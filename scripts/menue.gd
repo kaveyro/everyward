@@ -50,7 +50,8 @@ func _laut() -> void:
 # ------------------------------------------------------------------ Maus und Vollbild
 func fange() -> void: fang = 0. if welt.finger and welt.finger.an else 2.6; fang_t = 0.
 func finger_menue() -> void:
-	if foto: _foto_ende()
+	if welt.galerie.an: welt.galerie.schliesse()
+	elif foto: _foto_ende()
 	else: oeffne()
 func vollbild() -> void:
 	if web: JavaScriptBridge.eval("window.vollbild && window.vollbild()"); return
@@ -60,6 +61,7 @@ func ist_vollbild() -> bool: return JavaScriptBridge.eval("document.fullscreenEl
 # ------------------------------------------------------------------ Auf und zu
 func oeffne(s := "") -> void:
 	if offen: _seite(s); return
+	if welt.galerie.an: welt.galerie.schliesse()
 	if foto: _foto_ende()
 	if welt.film.an: welt.film.stopp()
 	offen = true; auf_t = Time.get_ticks_msec(); fang = 0.; get_tree().paused = true; Einst.maus_fangen(false); welt.hud.visible = false; flaeche.visible = true; _laut(); _liste(); _seite(s)
@@ -70,7 +72,7 @@ func zurueck() -> void:
 	if seite == "": schliesse(); return
 	var s := seite; _seite(""); links.get_node(s).grab_focus()
 func _notification(n: int) -> void:
-	if n == NOTIFICATION_APPLICATION_FOCUS_OUT and Einst.merken and not web and not offen and not foto and not welt.film.an: oeffne()
+	if n == NOTIFICATION_APPLICATION_FOCUS_OUT and Einst.merken and not web and not offen and not foto and not welt.film.an and not welt.galerie.an: oeffne()
 
 func _zeile(wo: Container, text: String, h: float, g: int) -> Control:
 	var z := Zeile.new(); z.text = text; z.g = g; z.schrift = welt.hud._schrift(g).font; z.custom_minimum_size = Vector2(wo.custom_minimum_size.x, h); z.farbe = welt.FARBE[welt.jetzt] if welt.jetzt < 8 else Color(.62, .78, 1.); wo.add_child(z); return z
@@ -78,7 +80,7 @@ func _leere(c: Container) -> void: for k in c.get_children(): c.remove_child(k);
 
 func _liste() -> void:
 	_leere(links)
-	var l := [["weiter", schliesse], ["rund", func(): schliesse(); welt.film.start()], ["atlas", _seite.bind("atlas")], ["foto", _foto_an], ["einst", _seite.bind("einst")], ["steu", _seite.bind("steu")], ["neu", func(): schliesse(); _blende(welt.beginne_neu)]]
+	var l := [["weiter", schliesse], ["rund", func(): schliesse(); welt.film.start()], ["atlas", _seite.bind("atlas")], ["gal", func(): welt.galerie.oeffne()], ["foto", _foto_an], ["einst", _seite.bind("einst")], ["steu", _seite.bind("steu")], ["neu", func(): schliesse(); _blende(welt.beginne_neu)]]
 	if not web: l.append(["ende", func(): Einst.sichere(); get_tree().quit()])
 	for x in l: var z := _zeile(links, Texte.t("m_" + x[0]), 74., 38); z.name = x[0]; z.gewaehlt.connect(x[1])
 	links.get_child(0).grab_focus()
@@ -102,6 +104,7 @@ func _regler(k: String, n: String, von: float, bis: float, st: float, wie: Calla
 	z.schritt.connect(func(r: int): setz.call(Einst.w[n] + r * st); Einst.sichere()); z.gesetzt.connect(func(f: float): setz.call(von + f * (bis - von)); Einst.sichere())
 func _einstellungen() -> void:
 	_wahl("stufe", func(): return Texte.t("stufen")[welt.stufe], func(r): setze_stufe(posmod(welt.stufe + r, 3)))
+	_wahl("malen", func(): return welt.malstil_name(), func(r): welt.setze_malstil(welt.malstil + (r if r != 0 else 1)))
 	_wahl("voll", func(): return Texte.t("an" if ist_vollbild() else "aus"), func(_r): vollbild())
 	_regler("sicht", "sicht", 60., 100., 2., func(): return "%d°" % Einst.w.sicht)
 	_schalter("bew", "bewegung"); _schalter("komp", "kompass"); _schalter("bilder", "bilder")
@@ -112,7 +115,7 @@ func _einstellungen() -> void:
 	var z := _zeile(rechts, Texte.t("e_reset"), 62., 32); z.gewaehlt.connect(_vorgabe)
 func _vorgabe() -> void:
 	for k in Einst.VORGABE: if k not in ["vollbild", "sprache"]: Einst.w[k] = Einst.VORGABE[k]
-	welt.setze_stufe(1 if web else 2); welt.selbst = web; welt.spieler.kamera.fov = Einst.w.sicht; _laut(); Einst.sichere()
+	welt.setze_stufe(1 if web else 2); welt.setze_malstil(-1); welt.selbst = web; welt.spieler.kamera.fov = Einst.w.sicht; _laut(); Einst.sichere()
 func setze_stufe(n: int) -> void: welt.setze_stufe(n); welt.selbst = false; Einst.w.stufe = n; Einst.sichere()
 func wechsle_sprache() -> void:
 	Texte.sprache = "de" if Texte.sprache == "en" else "en"; Einst.w.sprache = Texte.sprache; Einst.sichere()
@@ -164,6 +167,7 @@ func bild() -> void:
 	if f_weg: return
 	f_weg = true; var hv: bool = welt.hud.visible; var lv := leiste.visible; welt.hud.visible = false; leiste.visible = false; await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw
 	var im := get_viewport().get_texture().get_image(); var n := "everyward-%s.png" % Time.get_datetime_string_from_system().replace(":", "-").replace("T", "-")
+	if foto or not welt.galerie.an: var k: Camera3D = welt.spieler.kamera; var kp := k.global_position; var kr := k.global_rotation; Einst.merke_foto(im, {"w": welt.jetzt, "p": [kp.x, kp.y, kp.z], "gier": kr.y, "neig": kr.x, "sicht": k.fov, "zeit": welt.zeit, "innen": welt.innen, "m": [welt.tier_mitte.x, welt.tier_mitte.y, welt.tier_mitte.z]})
 	if web: JavaScriptBridge.download_buffer(im.save_png_to_buffer(), n, "image/png")
 	else:
 		DirAccess.make_dir_absolute(ProjectSettings.globalize_path("res://bilder")); if not FileAccess.file_exists("res://bilder/.gdignore"): FileAccess.open("res://bilder/.gdignore", FileAccess.WRITE).close()      # sonst landeten Fotos in der Browserfassung
@@ -184,6 +188,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		else: oeffne()
 	elif e.is_action_pressed("voll"): vollbild()
 	elif e.is_action_pressed("bild"): bild()
+	elif e.is_action_pressed("galerie") and not offen: welt.galerie.oeffne()
+	elif e.is_action_pressed("malen") and not (offen and e is InputEventJoypadButton): welt.setze_malstil(welt.malstil + (-1 if e is InputEventKey and e.shift_pressed else 1)); _sag(Texte.t("gemalt") % welt.malstil_name())
 	elif e.is_action_pressed("atlas"): _kurz("atlas")
 	elif e.is_action_pressed("hilfe"): _kurz("steu")
 	elif offen: weg = false
@@ -202,6 +208,10 @@ func _unhandled_input(e: InputEvent) -> void:
 	else: weg = false
 	if weg: get_viewport().set_input_as_handled()
 
+func _sag(m: String) -> void:
+	if foto: leiste.text = m; _sag_t = 1.8
+	elif not offen: welt.hud.melde(m)
+var _sag_t := 0.0
 func _kurz(s: String) -> void:                     # dieselbe Taste oeffnet und schliesst
 	if offen and seite == s: schliesse()
 	else: oeffne(s)
@@ -209,6 +219,8 @@ func _kurz(s: String) -> void:                     # dieselbe Taste oeffnet und 
 func _process(dt: float) -> void:
 	weich = move_toward(weich, 1. if offen else 0., dt * 6.); breit = lerpf(breit, 1. if seite != "" else 0., 1. - exp(-dt * 12.)); flaeche.modulate.a = weich; flaeche.visible = weich > 0.; schleier.material.set_shader_parameter("breit", breit)
 	if foto: _foto_lauf(minf(dt, .1))
+	if get_tree().paused and not welt.galerie.an: welt._malen(dt)      # die Welt steht, die Farbe trocknet weiter
+	if _sag_t > 0.: _sag_t -= dt; if _sag_t <= 0. and foto: leiste.text = Texte.t("foto_f" if welt.finger.an else "foto")
 	var jetzt := Einst.maus_da()
 	if fang > 0.:
 		fang -= dt; fang_t -= dt
@@ -218,9 +230,10 @@ func _process(dt: float) -> void:
 	if web:
 		if gefangen and not jetzt and not offen:
 			if foto: _foto_ende()
-			oeffne()
+			if welt.galerie.an: welt.galerie.schliesse()
+			else: oeffne()
 		gefangen = jetzt
 		if welt.meldet: _lage()
 func _lage() -> void:                              # fuer tests/bedienung.mjs
 	var s = welt.spieler; var z = get_viewport().gui_get_focus_owner(); var p = s.kamera.global_position
-	JavaScriptBridge.eval("window.LAGE=%s" % JSON.stringify({x = s.position.x, y = s.position.y, z = s.position.z, gier = s.gier, neig = s.neig, fliegt = s.fliegt, jetzt = welt.jetzt, kosmos = welt.kosmos, innen = welt.innen, stufe = welt.stufe, sprache = Texte.sprache, film = welt.film.an, maus = Einst.maus_da(), menue = offen, seite = seite, foto = foto, finger = welt.finger.an, zeile = z.text if z is Zeile else "", funde = Einst.funde.keys(), kx = p.x, kz = p.z, kfov = s.kamera.fov, zeit = welt.zeit, einst = Einst.w}))
+	JavaScriptBridge.eval("window.LAGE=%s" % JSON.stringify({x = s.position.x, y = s.position.y, z = s.position.z, gier = s.gier, neig = s.neig, fliegt = s.fliegt, jetzt = welt.jetzt, kosmos = welt.kosmos, innen = welt.innen, stufe = welt.stufe, sprache = Texte.sprache, film = welt.film.an, maus = Einst.maus_da(), menue = offen, seite = seite, foto = foto, malstil = welt.malstil, farbe = welt.farbe_da, galerie = welt.galerie.an, vor = welt.galerie.blick.k if welt.galerie.an and welt.galerie.blick != null else "", gx = welt.galerie.ort.x, gz = welt.galerie.ort.z, fotos = Einst.fotos.size(), finger = welt.finger.an, zeile = z.text if z is Zeile else "", funde = Einst.funde.keys(), kx = p.x, kz = p.z, kfov = s.kamera.fov, zeit = welt.zeit, einst = Einst.w}))

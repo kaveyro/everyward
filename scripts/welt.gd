@@ -76,6 +76,14 @@ var blitz := 0.0
 var zeit := 0.0
 var schatten := true
 var m_ausgabe: ShaderMaterial
+var malstil := -1                   # -1 aus, 0 je Richtung, 1-10 fest (shaders/malen.gdshaderinc)
+var farbe_da := 0.0                # wie weit die Farbe schon aufgetragen ist
+var m_malen: ShaderMaterial
+var nachhall := 0.0                # nach dem Schritt in ein Gemaelde bleibt die Welt noch so lange gemalt
+var galerie: CanvasLayer
+var nachhall_aus := 0.0
+var leinwand: MeshInstance3D
+var ausgabe: MeshInstance3D
 var daten := "/daten/" if OS.has_feature("web") else "res://data/"      # im Browser legt web/quelle/start.js die Dateien dort ab
 var stufe := 2                     # Grafik: 0 niedrig, 1 mittel, 2 hoch
 var finger: CanvasLayer
@@ -124,8 +132,11 @@ func _ready() -> void:
 	film = preload("res://scripts/film.gd").new(); film.welt = self; add_child(film)
 	menue = preload("res://scripts/menue.gd").new(); menue.welt = self; add_child(menue)
 	finger = preload("res://scripts/finger.gd").new(); finger.welt = self; add_child(finger)
+	galerie = preload("res://scripts/galerie.gd").new(); galerie.welt = self; add_child(galerie); malstil = clampi(Einst.w.malen, -1, 10)
 	setze_stufe(stufe)
 	for x in a:
+		if x.begins_with("stil="): malstil = clampi(int(x.substr(5)), -1, 10)
+		if x == "galerie": galerie.oeffne.call_deferred()
 		if x == "film": film.start()
 		elif x.begins_with("ab="): film.ab(int(x.substr(3)))
 		elif x.begins_with("bis="): film.bis = int(x.substr(4))
@@ -170,6 +181,9 @@ func rufe(w: int, p: Vector2) -> void:
 	himmel.set_shader_parameter("wohin", Vector3(RICHT[w].x, .12, RICHT[w].y).normalized())
 	toene.welle.pitch_scale = [1.12, 1.0, .75, .84, 1.2, .92, .66, 1.05][w]; toene.welle.play(); spieler.stoss(); hud.neue_wahrheit(w); blitz = 1.
 
+func setze_malstil(n: int) -> void: malstil = posmod(n + 1, 12) - 1; Einst.w.malen = malstil; nachhall = 0.; nachhall_aus = 0.; Einst.sichere()
+func malstil_name() -> String: return Texte.t("aus") if malstil < 0 else Texte.t("stile")[malstil]
+
 func setze_stufe(n: int) -> void:
 	stufe = n; var an: float = [.3, .6, 1.][n]; weite = [.5, .72, 1.][n]
 	gras.multimesh.visible_instance_count = int(gras.multimesh.instance_count * an)
@@ -177,6 +191,7 @@ func setze_stufe(n: int) -> void:
 	RenderingServer.directional_shadow_atlas_set_size([1536, 2048, 4096][n], true); sonne.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if n == 0 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	var v := get_viewport(); v.scaling_3d_scale = [.6, .8, 1.][n]; v.msaa_3d = Viewport.MSAA_DISABLED if n == 0 else Viewport.MSAA_2X
 	for k in kacheln: k.lod = -1
+	if m_malen: m_malen.set_shader_parameter("lagen", 1 if einfach and n == 0 else 2)
 
 var _traeg := 0.0
 func _pruefe_tempo(dt: float) -> void:      # vier Sekunden unter 32 Bildern: eine Stufe tiefer
@@ -231,6 +246,13 @@ func versetze(z: int) -> void:                     # 0-7 zum Bauwerk dieser Welt
 		if m < best: best = m; p = q
 	s.fliegt = false; s.am_boden = true; s.gier = -atan2(r.x, -r.y); s.neig = .06; s.position = Vector3(p.x, 0, p.y); k_ist = krumm_ziel(); rufe(z, p); s.position.y = maxf(hoehe(p), 0.) + s.AUGE
 
+func stell_dich(a: Dictionary) -> void:             # genau die Ansicht eines Gemaeldes (data/galerie/ansichten.json) oder eines eigenen Fotos
+	var s := spieler; film.stopp(); s.tempo = Vector3.ZERO; s.ladung = Vector2.ZERO; s.wahl = -1; s.wahl_t = 0.; s.tauch = 0.; s.ausbruch = 0.; s.gleissen = 0.; s.roll = 0.
+	var i := int(a.w); wellen = []; grundw = i; jetzt = i; innen = a.get("innen", false); stimm = _eins(i); stimm2 = _eins(i - 4); leer = 1. - stimm.dot(Vector4.ONE) - stimm2.dot(Vector4.ONE); h_alt = stimm; h_neu = stimm; h_alt2 = stimm2; h_neu2 = stimm2; h_lauf = 1.
+	s.position = Vector3(a.p[0], a.p[1], a.p[2]); s.gier = a.gier; s.neig = a.neig; zeit = a.zeit; tier_mitte = Vector3(a.m[0], a.m[1], a.m[2]) if a.has("m") else Vector3(a.p[0], clampf(a.p[1] - 25., 0., 110.), a.p[2])
+	s.fliegt = innen or s.position.y > hoehe(Vector2(s.position.x, s.position.z)) + 3.5; s.am_boden = not s.fliegt; k_ist = krumm_ziel(); innen_wert = clampf(-k_ist * R_PLANET, 0., 1.); kosmos = innen_wert * .85 if innen else smoothstep(170., 520., s.position.y)
+	for k in 8: tier_da[k] = 1. if k == i else 0.
+
 func beginne_neu() -> void:                        # leeres Papier, die Entdeckungen bleiben
 	film.stopp(); wellen = []; grundw = LEER; jetzt = LEER; innen = false; stimm = Vector4.ZERO; stimm2 = Vector4.ZERO; h_alt = Vector4.ZERO; h_neu = Vector4.ZERO; h_alt2 = Vector4.ZERO; h_neu2 = Vector4.ZERO; h_lauf = 1.; kosmos = 0.; for i in 8: tier_da[i] = 0.
 	var s := spieler; s.position = Vector3(0, hoehe(Vector2.ZERO) + s.AUGE, 0); s.tempo = Vector3.ZERO; s.ladung = Vector2.ZERO; s.wahl = -1; s.wahl_t = 0.; s.gier = 0.; s.neig = .03; s.fliegt = false; s.am_boden = true; s.ausbruch = 0.; s.gleissen = 0.; k_ist = krumm_ziel(); hud.gesehen = {}
@@ -252,7 +274,7 @@ func _process(dt: float) -> void:
 	h_lauf = minf(h_lauf + dt / 5.5, 1.)
 	drift += (Vector3(1.6, -1.7, .7) * stimm.x + Vector3(1.9, -.9, 1.1) * stimm.y + Vector3(.7, 2.1, .3) * stimm.z + Vector3(.15, .16, .1) * stimm.w
 		+ Vector3(.9, -.75, .5) * stimm2.x + Vector3(2.3, -.8, 1.3) * stimm2.y + Vector3(.12, -.4, .1) * stimm2.z + Vector3(.08, .25, .06) * stimm2.w) * dt
-	_global(); _stimmung(dt); _kacheln_pflegen(); _tiere_pflegen(dt); _mischen(dt); _entdecken()
+	_global(); _stimmung(dt); _malen(dt); _kacheln_pflegen(); _tiere_pflegen(dt); _mischen(dt); _entdecken()
 
 func _global() -> void:
 	var RS := RenderingServer
@@ -287,11 +309,25 @@ func _stimmung(_dt: float) -> void:
 	env.fog_density = ne * (1. - maxf(kosmos, innen_wert * .8)); env.volumetric_fog_density = du * (1. - maxf(kosmos, innen_wert))
 	env.fog_light_color = lin(f.lerp(Color(.55, .07, .05), stimm2.z)); env.fog_light_energy = .3; env.fog_aerial_perspective = .85 - .75 * stimm2.z; env.volumetric_fog_ambient_inject = .25 * (1. - stimm2.z); env.volumetric_fog_emission = Color(.30, .035, .03) * stimm2.z * .35
 	if einfach:
-		for n in ["alt_", "neu_", "alt2_", "neu2_", "lauf", "wohin", "sonne"]: m_ausgabe.set_shader_parameter(n, himmel.get_shader_parameter(n))
-		m_ausgabe.set_shader_parameter("fern", env.fog_density); m_ausgabe.set_shader_parameter("luft", env.fog_aerial_perspective); m_ausgabe.set_shader_parameter("fernlicht", Vector3(env.fog_light_color.r, env.fog_light_color.g, env.fog_light_color.b) * env.fog_light_energy)
-		m_ausgabe.set_shader_parameter("dichte", env.volumetric_fog_density); m_ausgabe.set_shader_parameter("licht", Vector3(lin(f).r, lin(f).g, lin(f).b) * kr * .11)
-		m_ausgabe.set_shader_parameter("grund", Vector3(env.volumetric_fog_emission.r, env.volumetric_fog_emission.g, env.volumetric_fog_emission.b) * .3)
+		for m: ShaderMaterial in ([m_ausgabe, m_malen] if m_malen else [m_ausgabe]):
+			for n in ["alt_", "neu_", "alt2_", "neu2_", "lauf", "wohin", "sonne"]: m.set_shader_parameter(n, himmel.get_shader_parameter(n))
+			m.set_shader_parameter("fern", env.fog_density); m.set_shader_parameter("luft", env.fog_aerial_perspective); m.set_shader_parameter("fernlicht", Vector3(env.fog_light_color.r, env.fog_light_color.g, env.fog_light_color.b) * env.fog_light_energy)
+			m.set_shader_parameter("dichte", env.volumetric_fog_density); m.set_shader_parameter("licht", Vector3(lin(f).r, lin(f).g, lin(f).b) * kr * .11)
+			m.set_shader_parameter("grund", Vector3(env.volumetric_fog_emission.r, env.volumetric_fog_emission.g, env.volumetric_fog_emission.b) * .3)
 	env.glow_intensity = (le + blitz * .15) * (4. if einfach else 1.); env.tonemap_exposure = 1. + blitz * blitz * .12 + spieler.gleissen * 6.
+
+func _malen(dt: float) -> void:      # legt die gemalte Fassung ueber das Bild
+	nachhall = maxf(nachhall - dt, 0.); farbe_da = move_toward(farbe_da, 1. if malstil >= 0 or nachhall > 0. else 0., dt * (1.6 if malstil >= 0 or nachhall_aus <= 0. else .45)); nachhall_aus = 1. if nachhall > 0. else nachhall_aus if farbe_da > 0. and malstil < 0 else 0.; var an := farbe_da > 0.
+	if an and leinwand == null:
+		m_malen = ShaderMaterial.new(); m_malen.shader = load("res://shaders/malen_web.gdshader" if einfach else "res://shaders/malen.gdshader"); m_malen.render_priority = -127; m_malen.set_shader_parameter("lagen", 1 if einfach and stufe == 0 else 2); var q := QuadMesh.new(); q.size = Vector2(2, 2); q.material = m_malen
+		if einfach: q.subdivide_width = 47; q.subdivide_depth = 26
+		leinwand = MeshInstance3D.new(); leinwand.mesh = q; leinwand.custom_aabb = WEIT; leinwand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(leinwand)
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if an else Environment.TONE_MAPPER_ACES; env.adjustment_enabled = not an
+	if leinwand == null: return
+	leinwand.visible = an; if einfach: ausgabe.visible = not an
+	if not an: return
+	if malstil >= 0 or nachhall > 0.: m_malen.set_shader_parameter("stil", maxi(malstil, 0))
+	m_malen.set_shader_parameter("staerke", smoothstep(0., 1., farbe_da)); m_malen.set_shader_parameter("sonne", himmel.get_shader_parameter("sonne")); m_malen.set_shader_parameter("hw", stimm); m_malen.set_shader_parameter("hv", stimm2)
 
 func _mischen(dt: float) -> void:
 	var a := 1. - maxf(kosmos * .75, innen_wert * .7); var v := {"nord": stimm.x * a, "ost": stimm.y * a, "sued": stimm.z * a, "west": stimm.w * a, "nordost": stimm2.x * a, "suedost": stimm2.y * a, "suedwest": stimm2.z * a, "nordwest": stimm2.w * a, "leer": leer * a, "kosmos": kosmos * (1. - innen_wert), "innen": innen_wert, "wind": clampf(spieler.tempo.length() / 70., .03, 1.) * .8}
@@ -317,7 +353,7 @@ func _licht() -> void:
 	if einfach:
 		himmel.set_shader_parameter("kodiert", true); env.glow_hdr_threshold = 1.05; env.ssao_enabled = false; env.ssr_enabled = false; env.fog_enabled = false; env.volumetric_fog_enabled = false
 		m_ausgabe = ShaderMaterial.new(); m_ausgabe.shader = load("res://shaders/ausgabe.gdshader"); m_ausgabe.render_priority = -128; var qa := QuadMesh.new(); qa.size = Vector2(2, 2); qa.subdivide_width = 47; qa.subdivide_depth = 26; qa.material = m_ausgabe
-		var ma := MeshInstance3D.new(); ma.mesh = qa; ma.custom_aabb = WEIT; ma.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(ma)
+		var ma := MeshInstance3D.new(); ma.mesh = qa; ma.custom_aabb = WEIT; ma.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(ma); ausgabe = ma
 	var sp := SphereMesh.new(); sp.radius = 26.; sp.height = 52.; sp.radial_segments = 96; sp.rings = 48; var hm := ShaderMaterial.new(); hm.shader = load("res://shaders/herz.gdshader"); sp.material = hm
 	herz = MeshInstance3D.new(); herz.mesh = sp; herz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(herz)
 	var sk := SphereMesh.new(); sk.radius = 380.; sk.height = 760.; sk.radial_segments = 96; sk.rings = 48; m_kranz = ShaderMaterial.new(); m_kranz.shader = load("res://shaders/luftkranz.gdshader"); sk.material = m_kranz

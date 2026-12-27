@@ -40,21 +40,21 @@
     try {
       const { e: erw, z, p } = JSON.parse(new TextDecoder().decode(await hole('shader.bin'))), g = document.createElement('canvas').getContext('webgl2', { alpha: false, antialias: false }); for (const e of g.getSupportedExtensions()) if (erw.includes(e)) g.getExtension(e);      // genau Godots Auswahl, sie gehoert zum Schluessel des Zwischenspeichers
       const K = g.getExtension('KHR_parallel_shader_compile'); if (!K) return;
-      const l = p.map(({ q, a, t }) => { const o = g.createProgram(); q.forEach((s, i) => { const h = g.createShader(i ? g.FRAGMENT_SHADER : g.VERTEX_SHADER); g.shaderSource(h, s.map(n => z[n]).join('\n')); g.compileShader(h); g.attachShader(o, h); }); for (const [i, n] of a) g.bindAttribLocation(o, i, n); if (t) g.transformFeedbackVaryings(o, t[0], t[1]); g.linkProgram(o); return o; });
+      const baue = ({ q, a, t }) => { const o = g.createProgram(); q.forEach((s, i) => { const h = g.createShader(i ? g.FRAGMENT_SHADER : g.VERTEX_SHADER); g.shaderSource(h, s.map(n => z[n]).join('\n')); g.compileShader(h); g.attachShader(o, h); }); for (const [i, n] of a) g.bindAttribLocation(o, i, n); if (t) g.transformFeedbackVaryings(o, t[0], t[1]); g.linkProgram(o); return o; }, l = p.filter(x => !x.s).map(baue); nachher = () => { g.SPAET = p.filter(x => x.s).map(baue); };
       const t0 = performance.now(); let n = 0; while (n < l.length && performance.now() - t0 < 60000) { await new Promise(r => setTimeout(r, 60)); n = l.filter(o => g.getProgramParameter(o, K.COMPLETION_STATUS_KHR)).length; if (alles) { stand(T.malen(n, l.length)); balken(.8 + .15 * n / l.length); } }
       const kaputt = l.filter(o => !g.getProgramParameter(o, g.LINK_STATUS)).length; if (kaputt) console.warn(`Shader-Vorlauf: ${kaputt} von ${l.length} fehlerhaft`); zeit('shader'); return g;
     } catch (e) { console.warn('Shader-Vorlauf uebersprungen', e); }
-  }; let alles = false;
+  }; let alles = false, nachher = () => {};
   const lade = async () => {
     $('balken').hidden = false; $('los').hidden = true;
-    const vorlauf = shader(); const [wasm, pck, daten] = await Promise.all([hole('index.wasm.gz.bin'), hole('index.pck.gz.bin'), hole('daten.bin')]); zeit('geladen'); alles = true; await vorlauf;
+    const vorlauf = shader(); const [wasm, pck, daten] = await Promise.all([hole('index.wasm.gz.bin'), hole('index.pck.gz.bin'), hole('daten.bin')]); zeit('geladen'); alles = true; window.VORLAUF = await vorlauf;      // festhalten, sonst raeumt der Browser die Programme weg
     // Godot fragt nach index.wasm: aus dem Speicher antworten
     const echt = window.fetch; window.fetch = (u, o) => String(u && u.url || u).split('?')[0].endsWith('index.wasm') ? Promise.resolve(new Response(wasm, { headers: { 'Content-Type': 'application/wasm' } })) : echt(u, o);
     stand(T.falten); await new Promise(r => setTimeout(r, 50));
     const args = ['--main-pack', 'index.pck', '--', de ? 'lang=de' : 'lang=en']; if (stufe in { low: 0, medium: 1, high: 2 }) args.push('stufe=' + { low: 0, medium: 1, high: 2 }[stufe]); if (halb) args.push('halb'); if (finger) args.push('finger'); const mehr = new URLSearchParams(location.search).get('args'); if (mehr) args.push(...mehr.split(','));
     const m = new Engine(Object.assign({}, GODOT_CONFIG, { args, mainPack: 'index.pck', canvas: $('canvas'), focusCanvas: false }));
     await m.init('index'); zeit('wasm'); m.copyToFS('index.pck', pck); entpacken(daten, (n, d) => m.copyToFS('/daten/' + n, d)); zeit('entpackt'); balken(.97); await new Promise(r => setTimeout(r, 50));
-    await m.start({ args }); zeit('gestartet'); balken(1); stand(T.fertig); $('balken').hidden = true;
+    await m.start({ args }); zeit('gestartet'); balken(1); setTimeout(() => nachher(), 1500); stand(T.fertig); $('balken').hidden = true;
     const los = $('los'), voll = $('voll'); los.textContent = T.los; los.hidden = false; los.focus(); voll.textContent = T.voll; voll.hidden = !document.fullscreenEnabled;
     los.onclick = voll.onclick = e => { window.DRIN = true; $('start').classList.add('weg'); $('start').inert = true; $('canvas').focus(); if (e.currentTarget === voll) vollbild(); if (!finger) try { const p = $('canvas').requestPointerLock(); p && p.catch && p.catch(() => {}); } catch (e) {} };
   };

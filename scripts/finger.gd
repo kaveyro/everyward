@@ -21,7 +21,10 @@ func _ein() -> void: an = true; welt.hud.fuer_finger()
 
 func _orte() -> Dictionary:        # Name -> [Mitte, Radius]
 	var g := feld.size; var d := {"menue": [Vector2(g.x - 130., 110.), 58.], "hoch": [Vector2(g.x - 190., g.y - 370.), 84.], "tief": [Vector2(g.x - 190., g.y - 170.), 84.]}
-	if welt.menue.foto: d["bild"] = [Vector2(g.x - 420., g.y - 190.), 96.]
+	if welt.galerie.an:
+		d.erase("hoch"); d.erase("tief")
+		if welt.galerie.blick != null and welt.galerie.blick.da: d["bild"] = [Vector2(g.x - 230., g.y - 230.), 96.]
+	elif welt.menue.foto: d["bild"] = [Vector2(g.x - 420., g.y - 190.), 96.]
 	return d
 
 func _input(e: InputEvent) -> void:
@@ -40,7 +43,8 @@ func _input(e: InputEvent) -> void:
 	elif e.index == stick: zug = (e.position - mitte) / WEG; _stick()
 	elif e.index == blick:
 		var r: Vector2 = e.relative * .0034 * Einst.w.maus; if Einst.w.umkehr: r.y = -r.y
-		if welt.menue.foto: welt.menue.f_gier -= r.x * welt.menue.f_sicht / 74.; welt.menue.f_neig = clampf(welt.menue.f_neig - r.y * welt.menue.f_sicht / 74., -1.55, 1.55)
+		if welt.galerie.an: welt.galerie.schau(r)
+		elif welt.menue.foto: welt.menue.f_gier -= r.x * welt.menue.f_sicht / 74.; welt.menue.f_neig = clampf(welt.menue.f_neig - r.y * welt.menue.f_sicht / 74., -1.55, 1.55)
 		else: welt.spieler.gier -= r.x; welt.spieler.neig = clampf(welt.spieler.neig - r.y, -1.5, 1.5)
 
 func _hebe(i: int) -> void:
@@ -64,7 +68,8 @@ func _druck(n: String, ab: bool) -> void:
 	if n == "menue":
 		if ab: welt.menue.finger_menue()
 	elif n == "bild":
-		if ab: welt.menue.bild()
+		if ab and welt.galerie.an: welt.galerie.betritt()
+		elif ab: welt.menue.bild()
 	elif not ab: Input.action_release(n)
 	else:
 		Input.action_press(n); if not welt.menue.foto: var a := InputEventAction.new(); a.action = n; a.pressed = true; a.strength = 1.; welt.spieler._unhandled_input(a)      # springen, abheben
@@ -79,9 +84,9 @@ func _mal() -> void:
 		if n == "hoch": feld.draw_polyline([c + Vector2(-s, s * .4), c + Vector2(0, -s * .6), c + Vector2(s, s * .4)], w, 7., true)
 		elif n == "tief": feld.draw_polyline([c + Vector2(-s, -s * .4), c + Vector2(0, s * .6), c + Vector2(s, -s * .4)], w, 7., true)
 		elif n == "bild": feld.draw_circle(c, r * .62, w, true, -1., true)
-		elif welt.menue.foto: feld.draw_line(c - Vector2(s, s) * .8, c + Vector2(s, s) * .8, w, 6., true); feld.draw_line(c + Vector2(-s, s) * .8, c + Vector2(s, -s) * .8, w, 6., true)
+		elif welt.menue.foto or welt.galerie.an: feld.draw_line(c - Vector2(s, s) * .8, c + Vector2(s, s) * .8, w, 6., true); feld.draw_line(c + Vector2(-s, s) * .8, c + Vector2(s, -s) * .8, w, 6., true)
 		else: for k in [-1., 0., 1.]: feld.draw_line(c + Vector2(-s, k * s * .75), c + Vector2(s, k * s * .75), w, 5., true)
 	if stick >= 0:
 		feld.draw_arc(mitte, WEG, 0., TAU, 72, Color(1, 1, 1, .45), 3., true); feld.draw_circle(mitte + zug.limit_length(1.45) * WEG, 54., Color(1, 1, 1, .8 if zug.length() > 1.45 else .5), true, -1., true)
-	elif welt.menue.foto or welt.zeit < 25.:      # am Anfang zeigen, wo der Daumen hingehoert
+	elif welt.menue.foto or welt.galerie.an or welt.zeit < 25.:      # am Anfang zeigen, wo der Daumen hingehoert
 		var c := Vector2(300., feld.size.y - 270.); feld.draw_arc(c, WEG, 0., TAU, 72, Color(1, 1, 1, .28), 3., true); feld.draw_circle(c, 54., Color(1, 1, 1, .22), true, -1., true)
