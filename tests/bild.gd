@@ -8,7 +8,7 @@ func lauf() -> void:
 	for a in OS.get_cmdline_user_args():      # env=eigenschaft=wert setzt zum Vergleichen eine Umgebungseigenschaft
 		if a.begins_with("env="): w.env.set(a.get_slice("=", 1), str_to_var(a.get_slice("=", 2)))
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("stil="): w.malstil = int(a.substr(5)); w.farbe_da = 1. if w.malstil >= 0 else 0.      # gilt fuer alle folgenden Bilder
+		if a.begins_with("stil="): w.malstil = int(a.substr(5)); w.farbe_da = 1. if w.malstil >= 0 else 0.; w.stil_da = w.malstil      # gilt fuer alle folgenden Bilder
 		if not ":" in a: continue
 		var n := a.get_slice(":", 0); var v := a.get_slice(":", 1).split_floats(","); var s = w.spieler; var id := int(v[0]); var alt := v[6] if v.size() > 6 else -1.; var vor := int(v[7]) if v.size() > 7 else 8
 		w.wellen = []; w.grundw = id if alt < 0. else vor; w.jetzt = id; w.innen = v.size() > 8 and v[8] > 0.; s.position = Vector3(v[1], 0, v[3]); var p := Vector2(v[1], v[3])
