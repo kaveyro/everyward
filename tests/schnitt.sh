@@ -5,7 +5,7 @@ cat > shots/schrift.py <<'P'
 import html
 # Beginn, Ende, Art, Zeilen
 T = [(0, 3.7, "g d", "This world only exists<br>where you walk."), (4.6, 8.4, "g", "Every direction becomes<br>a different one."), (17.5, 20.7, "g", "Get close,<br>and it wakes up."), (29.35, 32.8, "g", "Painted live,<br>in ten styles."), (33.7, 36.5, "g", "Walk into a painting."), (38.9, 40.8, "g", "Out into its world."),
-  (41.4, 44.3, "g", "Fly up. It’s a planet."), (45.3, 48.7, "g", "Dive in. It’s hollow."), (50.2, 58.4, "e", '<b>EVERYWARD</b><i>Free, in your browser. Nothing to install.</i><u>kaveyro.github.io/everyward</u>')]
+  (41.4, 44.3, "g", "Fly up. It’s a planet."), (45.3, 48.7, "g", "Dive in. It’s hollow."), (50.2, 58.4, "e", '<b>EVERYWARD</b><i>Free, in your browser. Nothing to install.</i><u>everyward.pages.dev</u>')]
 R = ["East,The Awakening", "Southeast,The Afterglow", "South,The Embers", "Southwest,The Abyss", "West,The Deep", "Northwest,The Dream", "North,The Silence", "Northeast,The Thaw"]
 T += [(1.35 + 2 * k, 3.05 + 2 * k, "r", "<b>%s</b><i>%s</i>" % tuple(r.split(","))) for k, r in enumerate(R)]
 S = "".join('<div class="%s" style="left:%dpx;top:%dpx"><p>%s</p></div>' % (a, k % 2 * 1920, k // 2 * 1080, z) for k, (_, _, a, z) in enumerate(T))

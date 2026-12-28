@@ -34,11 +34,20 @@
 
   const GROESSE = window.PAKETE, summe = Object.values(GROESSE).flat().reduce((a, b) => a + b, 0); let da = 0;
   // gzip selbst entpacken: GitHub Pages liefert .bin und .pck sonst ungepackt aus
-  const hole = async (...namen) => {      // mehrere Namen: Teile einer Datei, hintereinander gelesen
-    const teile = await Promise.all(namen.map(async n => { const r = await fetch(n); if (!r.ok) throw new Error(n + ' ' + r.status); return r.body.getReader(); })); let i = 0;
-    const alle = new ReadableStream({ async pull(c) { while (i < teile.length) { const { done, value } = await teile[i].read(); if (!done) return c.enqueue(value); i++; } c.close(); } });
-    const zaehler = new TransformStream({ transform(c, k) { da += c.byteLength; balken(Math.min(da / summe, 1) * .8); stand(T.laden(`${(da / 1e6).toFixed(0)} / ${(summe / 1e6).toFixed(0)} MB`)); k.enqueue(c); } });
-    return new Response(alle.pipeThrough(zaehler).pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  // Jede Datei laeuft fuer sich. Stockt eine Verbindung 15 s oder reisst sie ab, holt ein neuer Versuch den Rest: Was schon da ist, wird uebersprungen.
+  const lies = n => {
+    const q = []; let ende = false, fehler = null, weck = () => {};
+    (async () => { let hat = 0; for (let v = 0; ; v++) { const ab = new AbortController(); let uhr; const wach = () => { clearTimeout(uhr); uhr = setTimeout(() => ab.abort(), 15000); }; try {
+      wach(); const r = await fetch(n, { signal: ab.signal, cache: v ? 'no-store' : 'default' }); if (!r.ok) throw new Error(n + ' ' + r.status); const l = r.body.getReader(); let weg = hat;
+      for (;;) { let { done, value } = await l.read(); if (done) break; wach(); const s = Math.min(weg, value.length); weg -= s; if (s) value = value.subarray(s); if (!value.length) continue;
+        hat += value.length; da += value.length; balken(Math.min(da / summe, 1) * .8); stand(T.laden(`${(da / 1e6).toFixed(0)} / ${(summe / 1e6).toFixed(0)} MB`)); q.push(value); weck(); }
+      clearTimeout(uhr); return; } catch (f) { clearTimeout(uhr); if (v > 3) throw f; console.warn('neuer Versuch', n, hat, f.message); await new Promise(r => setTimeout(r, 800 * (v + 1))); } } })().catch(f => { fehler = f; }).finally(() => { ende = true; weck(); });
+    return async () => { while (!q.length && !ende) await new Promise(r => { weck = r; }); if (q.length) return q.shift(); if (fehler) throw fehler; return null; };
+  };
+  const hole = async (...namen) => {      // mehrere Namen: Teile einer Datei, gleichzeitig geladen und hintereinander entpackt
+    const teile = namen.map(lies); let i = 0;
+    const alle = new ReadableStream({ async pull(c) { while (i < teile.length) { const x = await teile[i](); if (x) return c.enqueue(x); i++; } c.close(); } });
+    return new Response(alle.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   };
   const T0 = performance.now(), zeit = n => { (window.ZEITEN ||= {})[n] = Math.round(performance.now() - T0); };
   // Windows uebersetzt Shader langsam und Godot wartet auf jeden einzeln. Hier alle auf einmal, Godot findet sie dann im Zwischenspeicher des Browsers.

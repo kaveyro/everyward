@@ -7,7 +7,7 @@
 <meta name="description" content="A walkable world that becomes a different one in every direction and paints itself while you move. Free, in the browser.">
 <meta property="og:type" content="website"><meta property="og:title" content="Everyward: this world only exists where you walk">
 <meta property="og:description" content="Eight directions, eight worlds, painted while you walk. Free, in the browser.">
-<meta property="og:url" content="https://kaveyro.github.io/everyward/showcase/"><meta property="og:image" content="https://kaveyro.github.io/everyward/showcase/teilen.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://everyward.pages.dev/showcase/"><meta property="og:image" content="https://everyward.pages.dev/showcase/teilen.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0f1240">
 <link rel="icon" href="../index.icon.png">
 <link rel="preload" as="image" href="7gemalt.webp"><link rel="preload" as="font" type="font/woff2" href="../fraunces.woff2" crossorigin>
@@ -105,6 +105,8 @@ let zieht=false;const an=e=>setze((e.clientX-held.getBoundingClientRect().x)/hel
 held.addEventListener('pointerdown',e=>{if(e.target.closest('a,#kompass'))return;zieht=true;held.setPointerCapture(e.pointerId);an(e)});held.addEventListener('pointermove',e=>{if(zieht)an(e)});for(const t of ['pointerup','pointercancel'])held.addEventListener(t,()=>zieht=false);
 griff.addEventListener('keydown',e=>{const s={ArrowLeft:-4,ArrowRight:4,Home:-100,End:100}[e.key];if(s){e.preventDefault();setze(x+s)}});
 if(!ruhig){setze(100);const los=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>setze(42,true)));const g=$('.welt .g');g.complete?los():g.addEventListener('load',los,{once:true})}
+// Safari spielt Videos nur von Servern mit Teilabrufen, Cloudflare Pages kann das nicht: dann ganz laden und aus dem Speicher spielen
+document.querySelectorAll('video').forEach(v=>{const url=v.getAttribute('src');v.addEventListener('error',async()=>{try{const r=await fetch(url);if(!r.ok)return;v.src=URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:'video/mp4'}));v.dataset.ganz=1;if(v.controls||!ruhig)v.play().catch(()=>{})}catch{}},{once:true})});
 const sicht=new IntersectionObserver(l=>l.forEach(({target:v,isIntersecting:da})=>da&&!ruhig?v.play().catch(()=>{}):v.pause()),{rootMargin:'80px'});document.querySelectorAll('.mom video').forEach(v=>sicht.observe(v));
 }</script>
 </body>

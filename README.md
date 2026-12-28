@@ -1,12 +1,12 @@
 <div align="center">
 
-<a href="https://kaveyro.github.io/everyward/"><img src="docs/hero.webp" width="100%" alt="Flying through the painted worlds of Everyward"></a>
+<a href="https://everyward.pages.dev/"><img src="docs/hero.webp" width="100%" alt="Flying through the painted worlds of Everyward"></a>
 
 # EVERYWARD
 
 *The world becomes where you go.*
 
-### [▶ Play in your browser](https://kaveyro.github.io/everyward/) &nbsp;·&nbsp; [⬇ Windows, full graphics](https://github.com/kaveyro/everyward/releases/latest) &nbsp;·&nbsp; [✨ Showcase and trailer](https://kaveyro.github.io/everyward/showcase/) &nbsp;·&nbsp; [🎬 Watch the film](https://github.com/kaveyro/everyward/releases/latest)
+### [▶ Play in your browser](https://everyward.pages.dev/) &nbsp;·&nbsp; [⬇ Windows, full graphics](https://github.com/kaveyro/everyward/releases/latest) &nbsp;·&nbsp; [✨ Showcase and trailer](https://everyward.pages.dev/showcase/) &nbsp;·&nbsp; [🎬 Watch the film](https://github.com/kaveyro/everyward/releases/latest)
 
 English · [Deutsch](README.de.md)
 
@@ -113,7 +113,7 @@ Photo mode freezes the world and lets the camera fly freely, with zoom and tilt.
 Move and you take over right where the camera is. The arrow keys (controller: LB / RB) jump between chapters, the mouse looks around, `Esc` brings you back to where you started. The tour does not count as discovering anything.
 
 ## Getting started
-- **Browser:** [kaveyro.github.io/everyward](https://kaveyro.github.io/everyward/), 71 MB, best with a keyboard, a mouse and a decent graphics card. Phones and tablets get touch controls and low graphics; so far this has only been tested on an emulated phone. If it stutters, press `G` or add `?quality=low` to the address. This version has less grass and no screen-space reflections, ambient occlusion or volumetric fog.
+- **Browser:** [everyward.pages.dev](https://everyward.pages.dev/), 71 MB, best with a keyboard, a mouse and a decent graphics card. Phones and tablets get touch controls and low graphics; so far this has only been tested on an emulated phone. If it stutters, press `G` or add `?quality=low` to the address. This version has less grass and no screen-space reflections, ambient occlusion or volumetric fog.
 - **Windows, full graphics:** download [Everyward-windows.zip](https://github.com/kaveyro/everyward/releases/latest) (230 MB), unpack, start `Everyward.exe`. Nothing is installed. It needs a graphics card with Vulkan. The program is not signed, so Windows may warn before the first start.
 - **From source:** put Godot 4.8 into `C:\Godot` and double-click `Start Everyward.bat`.
 
@@ -170,6 +170,7 @@ The browser uses Godot's Compatibility renderer. Sky, haze and colours come from
 - `node web/shader.mjs` records every shader program. The page compiles them all at once while loading; without that, starting on Windows takes 40 seconds instead of 13. **Run it again after every change to shaders or lighting**, while `web/seite` is being served on port 8426 (`python -m http.server 8426 -d web/seite`).
 - `bash web/windows.sh` builds the Windows download. It needs `windows_release_x86_64.exe` from the same export templates.
 - `web/quelle/showcase` is the showcase page, published next to the game at `/showcase/`. `tests/schau.gd` renders its picture pairs, `bash web/schau.sh` turns them and the trailer takes into web files in `docs/schau`.
+- `node web/cloudflare.mjs` uploads `web/seite` to Cloudflare Pages (everyward.pages.dev), the script says what it needs.
 - `bash web/veroeffentlichen.sh` puts `web/seite` on the `gh-pages` branch.
 
 </details>

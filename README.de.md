@@ -1,12 +1,12 @@
 <div align="center">
 
-<a href="https://kaveyro.github.io/everyward/?lang=de"><img src="docs/hero.webp" width="100%" alt="Flug durch die gemalten Welten von Everyward"></a>
+<a href="https://everyward.pages.dev/?lang=de"><img src="docs/hero.webp" width="100%" alt="Flug durch die gemalten Welten von Everyward"></a>
 
 # EVERYWARD
 
 *Die Welt wird, wohin du gehst.*
 
-### [▶ Im Browser spielen](https://kaveyro.github.io/everyward/?lang=de) &nbsp;·&nbsp; [⬇ Windows, volle Grafik](https://github.com/kaveyro/everyward/releases/latest) &nbsp;·&nbsp; [✨ Vorstellung und Trailer (englisch)](https://kaveyro.github.io/everyward/showcase/) &nbsp;·&nbsp; [🎬 Film ansehen](https://github.com/kaveyro/everyward/releases/latest)
+### [▶ Im Browser spielen](https://everyward.pages.dev/?lang=de) &nbsp;·&nbsp; [⬇ Windows, volle Grafik](https://github.com/kaveyro/everyward/releases/latest) &nbsp;·&nbsp; [✨ Vorstellung und Trailer (englisch)](https://everyward.pages.dev/showcase/) &nbsp;·&nbsp; [🎬 Film ansehen](https://github.com/kaveyro/everyward/releases/latest)
 
 [English](README.md) · Deutsch
 
@@ -113,7 +113,7 @@ Der Fotomodus hält die Welt an und lässt die Kamera frei fliegen, mit Zoom und
 Beweg dich, und du übernimmst genau dort, wo die Kamera ist. Die Pfeiltasten (Controller: LB / RB) springen zwischen den Kapiteln, mit der Maus siehst du dich um, `Esc` bringt dich dorthin zurück, wo du gestartet bist. Entdeckungen zählt der Rundflug nicht.
 
 ## Starten
-- **Browser:** [kaveyro.github.io/everyward](https://kaveyro.github.io/everyward/?lang=de), 71 MB, am besten mit Tastatur, Maus und einer ordentlichen Grafikkarte. Handy und Tablet bekommen Touch-Steuerung und niedrige Grafik, geprüft ist das bisher nur auf einem nachgestellten Handy. Stockt es, hilft `G` oder `?quality=low` in der Adresse. Dort gibt es weniger Gras und keine Spiegelungen, Kontaktschatten und Nebelstrahlen aus dem Bildraum.
+- **Browser:** [everyward.pages.dev](https://everyward.pages.dev/?lang=de), 71 MB, am besten mit Tastatur, Maus und einer ordentlichen Grafikkarte. Handy und Tablet bekommen Touch-Steuerung und niedrige Grafik, geprüft ist das bisher nur auf einem nachgestellten Handy. Stockt es, hilft `G` oder `?quality=low` in der Adresse. Dort gibt es weniger Gras und keine Spiegelungen, Kontaktschatten und Nebelstrahlen aus dem Bildraum.
 - **Windows, volle Grafik:** [Everyward-windows.zip](https://github.com/kaveyro/everyward/releases/latest) (230 MB) laden, entpacken, `Everyward.exe` starten und mit `L` auf Deutsch umschalten. Installiert wird nichts. Nötig ist eine Grafikkarte mit Vulkan. Das Programm ist nicht signiert, deshalb kann Windows vor dem ersten Start warnen.
 - **Aus dem Quelltext:** Godot 4.8 nach `C:\Godot` legen und `Start Everyward.bat` doppelklicken.
 
@@ -172,6 +172,7 @@ Der Browser rechnet mit Godots Compatibility-Renderer. Himmel, Dunst und Farben 
 - `node web/shader.mjs` schneidet alle Shaderprogramme mit. Die Seite übersetzt sie beim Laden gleichzeitig, sonst dauert der Start unter Windows 40 statt 13 Sekunden. **Nach jeder Änderung an Shadern oder Licht neu laufen lassen**, dabei muss `web/seite` auf Port 8426 ausgeliefert werden (`python -m http.server 8426 -d web/seite`).
 - `bash web/windows.sh` baut die Fassung zum Herunterladen für Windows. Braucht `windows_release_x86_64.exe` aus denselben Export-Vorlagen.
 - `web/quelle/showcase` ist die Vorstellungsseite, sie liegt neben dem Spiel unter `/showcase/`. `tests/schau.gd` rendert ihre Bildpaare, `bash web/schau.sh` macht daraus und aus den Trailer-Aufnahmen die Dateien in `docs/schau`.
+- `node web/cloudflare.mjs` lädt `web/seite` zu Cloudflare Pages (everyward.pages.dev), was es braucht, steht im Skript.
 - `bash web/veroeffentlichen.sh` legt `web/seite` auf den Zweig `gh-pages`.
 
 </details>
