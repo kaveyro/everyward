@@ -36,6 +36,7 @@ func ansage(a: String, b: String, c: Color, t := "", d := 5.0) -> void:
 	if t != "": tipp.text = t; tipp_t = d + 1.; tipp.modulate = c
 func fuer_finger() -> void: mass = 1.5; rose.offset_top = -138.; klein.label_settings.font_size = 40; klein.offset_top = 136.; tipp.label_settings.font_size = 38;
 func neue_wahrheit(w: int) -> void:
+	if welt.film.an: welt.film.karte(w); return
 	if gesehen.has(w): return
 	gesehen[w] = true; var t := ""
 	if welt.spieler.auto == null: t = {1: Texte.t("tipp1_f" if mass > 1. else "tipp1"), 2: Texte.t("tipp2"), 3: Texte.t("tipp3_f") if mass > 1. else Texte.t("tipp3") % Texte.tief(), 4: Texte.t("tipp4_f" if mass > 1. else "tipp4"), 5: Texte.t("tipp5_f" if mass > 1. else "tipp5")}.get(gesehen.size(), "")
@@ -43,7 +44,9 @@ func neue_wahrheit(w: int) -> void:
 func melde(m: String, d := 2.5) -> void: tipp.text = m; tipp_t = d; ansage_t = maxf(ansage_t, 2.5); tipp.modulate = Color(1, 1, 1); tipp.label_settings.shadow_color = Color(0, 0, 0, .55)
 
 func _process(dt: float) -> void:
-	if wartet: wartet = JavaScriptBridge.eval("window.DRIN ? 1 : 0") != 1; dt = 0.
+	if wartet:
+		var drin = JavaScriptBridge.eval("window.DRIN ? window.DRIN : 0"); wartet = drin == 0; dt = 0.
+		if drin == 2: welt.film.start()              # die Startseite hat einen eigenen Knopf fuer den Rundflug
 	ansage_t += dt; tipp_t -= dt; var a := smoothstep(0., 1.1, ansage_t) * smoothstep(ansage_d, ansage_d - 1.5, ansage_t); gross.self_modulate.a = a; klein.self_modulate.a = a * .95; tipp.self_modulate.a = clampf(tipp_t, 0., 1.) * smoothstep(1., 2.5, ansage_t)
 	var tb := tipp.label_settings.font.get_string_size(tipp.text, HORIZONTAL_ALIGNMENT_LEFT, -1, tipp.label_settings.font_size).x * .5 + 110.; tipp_f.offset_left = -tb; tipp_f.offset_right = tb; tipp_f.modulate.a = tipp.self_modulate.a * (1. if tipp.modulate.v > .5 else 0.)
 	rose.visible = not aus and Einst.w.kompass; rose.queue_redraw(); takt.visible = Einst.w.bilder; if takt.visible: takt.text = "%d" % Engine.get_frames_per_second()

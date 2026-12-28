@@ -14,7 +14,7 @@ func los() -> void:
 	if a.is_empty() or "bauten" in a: bauten()
 	print("FEHLER: %d" % fehler if fehler else "Alles in Ordnung"); quit(fehler)
 func gehen() -> void:
-	lauf(1., 0, 0.); pruef("Anfang ist leer", w.jetzt == w.LEER and w.wellen.is_empty())
+	lauf(1., 0, 0.); pruef("Anfang ist leer", w.jetzt == w.LEER and w.wellen.is_empty()); lauf(3., 24.8, 1.); pruef("Auf leerem Papier zaehlt die naechste Richtung", w.jetzt == 4)
 	var n := [[0, 0], [45, 4], [90, 1], [135, 5], [180, 2], [225, 6], [270, 3], [315, 7], [0, 0], [90, 1], [270, 3]]
 	for q in n: tiefst = 1e9; lauf(6., q[0], 1.); pruef("Gehen nach %d Grad ruft %s" % [q[0], w.NAMEN[q[1]]], w.jetzt == q[1], "Wellen %d" % w.wellen.size()); pruef("  bleibt ueber dem Boden", tiefst > .9, "%.2f m" % tiefst)
 	lauf(5., 292.5, 1.); pruef("Zwischen zwei Richtungen aendert sich nichts", w.jetzt == 3)

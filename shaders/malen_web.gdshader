@@ -15,6 +15,8 @@ vec3 fertig(vec3 b, float l) {          // wie ausgabe.gdshader, l: Entfernung, 
 }
 vec3 bild_bei(vec2 uv) { return fertig(textureLod(bild, uv, 0.).rgb, tiefe_bei(uv)); }
 vec3 bild_grob(vec2 uv) { vec2 e = bp * 1.5; return fertig((textureLod(bild, uv + e, 0.).rgb + textureLod(bild, uv - e, 0.).rgb + textureLod(bild, uv + vec2(e.x, -e.y), 0.).rgb + textureLod(bild, uv - vec2(e.x, -e.y), 0.).rgb) * .25, tiefe_bei(uv)); }
+#define FEIN .04
+#define BORSTE max(log2(float(textureSize(rausch_tex, 0).y) * FEIN * bp.y / (br * gr)) - .5, 0.)
 #include "malen.gdshaderinc"
 void vertex() {
 	vec4 v = INV_PROJECTION_MATRIX * vec4(VERTEX.xy, .5, 1.); blick_ = (INV_VIEW_MATRIX * vec4(v.xyz / v.w, 0.)).xyz; fern_ = ganzer_himmel(normalize(blick_), true); bp = 1. / VIEWPORT_SIZE;

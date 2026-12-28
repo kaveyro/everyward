@@ -31,13 +31,38 @@ var klein: Label
 var hinweis: Label
 var punkt: ColorRect
 var weite := 12.5
+var vorrat := {}                   # Gemaelde, schon entpackt: das Oeffnen soll nicht stocken
+var texte_v := {}
+var saal_teile := []
+var offene := []
+var werk := -1
 
 func _ready() -> void:
 	layer = 3; process_mode = Node.PROCESS_MODE_ALWAYS; visible = false; ansichten = JSON.parse_string(FileAccess.get_file_as_string("res://data/galerie/ansichten.json"))
 	durch = preload("res://scripts/durchgang.gd").new(); durch.g = self; durch.welt = welt; add_child(durch)
+	offene = ansichten.keys().filter(func(k): return FileAccess.file_exists("res://data/galerie/%s.webp" % k)) + ["saal"]
+	if not welt.einfach: var l := offene.duplicate(); werk = WorkerThreadPool.add_task(func(): for k in l: _lies(k))
+func _exit_tree() -> void: _fertig(); Einst.warte_arbeit()
+func _fertig() -> void: if werk >= 0: WorkerThreadPool.wait_for_task_completion(werk); werk = -1
+func _lies(k: String) -> void:
+	if k == "saal": saal_teile = _teile(); return
+	var im := Image.new(); im.load_webp_from_buffer(FileAccess.get_file_as_bytes("res://data/galerie/%s.webp" % k)); im.generate_mipmaps(); vorrat[k] = im
+func _bereite() -> void:                          # alle paar Bilder ein Gemaelde, solange man noch in der Landschaft ist
+	if offene.is_empty() or Engine.get_process_frames() % 6 != 0 or werk >= 0 and not WorkerThreadPool.is_task_completed(werk): return
+	_fertig(); _textur(offene.pop_front())
+	if offene.is_empty() and sv == null: _baue(); sv.render_target_update_mode = SubViewport.UPDATE_DISABLED
+func _textur(k: String) -> Texture2D:
+	if k == "saal":
+		if saal_teile.is_empty(): _lies(k)
+		return null
+	if not texte_v.has(k):
+		if not vorrat.has(k): _lies(k)
+		texte_v[k] = ImageTexture.create_from_image(vorrat[k]); vorrat.erase(k)
+	return texte_v[k]
 
 # ------------------------------------------------------------------ Aufbau beim ersten Besuch
 func _baue() -> void:
+	_fertig(); offene = []
 	sv = SubViewport.new(); sv.own_world_3d = true; sv.transparent_bg = true; sv.msaa_3d = Viewport.MSAA_4X if welt.stufe > 0 else Viewport.MSAA_DISABLED; sv.handle_input_locally = false; sv.gui_disable_input = true; add_child(sv)
 	schirm = TextureRect.new(); schirm.texture = sv.get_texture(); schirm.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; schirm.set_anchors_preset(Control.PRESET_FULL_RECT); schirm.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(schirm)
 	kamera = Camera3D.new(); kamera.near = .01; kamera.far = 60.; sv.add_child(kamera); kamera.current = true
@@ -56,38 +81,45 @@ func _baue() -> void:
 func _label(g: int, y: float) -> Label:
 	var l := Label.new(); l.label_settings = welt.hud._schrift(g); l.label_settings.shadow_color = Color(0, 0, 0, .6); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.anchor_right = 1.; l.anchor_top = 1.; l.anchor_bottom = 1.; l.offset_top = y; l.offset_bottom = y + g * 1.4; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(l); return l
 
-func _netz() -> Array:                             # saal.bin aus blender/galerie.py: [alles ausser Boden, Boden]
+func _netz() -> Array:
+	_textur("saal"); return saal_teile.map(func(A): var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); return m)
+func _teile() -> Array:                            # saal.bin aus blender/galerie.py: [alles ausser Boden, Boden]
 	var b := FileAccess.get_file_as_bytes("res://data/galerie/saal.bin"); var nv := b.decode_s32(0); var ni := b.decode_s32(4); var o := 8; var A := []; A.resize(Mesh.ARRAY_MAX)
 	A[Mesh.ARRAY_VERTEX] = b.slice(o, o + nv * 12).to_vector3_array(); o += nv * 12; var no := PackedVector3Array(); no.resize(nv); var li := PackedColorArray(); li.resize(nv); var uv := PackedVector2Array(); uv.resize(nv); var st := PackedVector2Array(); st.resize(nv); var o2 := o + nv * 4; var o3 := o2 + nv * 4
 	for i in nv:
 		var j := i * 4; no[i] = Vector3(b.decode_s8(o + j), b.decode_s8(o + j + 1), b.decode_s8(o + j + 2)) / 127.; st[i] = Vector2(b[o + j + 3], b[o2 + j + 3]); li[i] = Color(b[o2 + j] / 255., b[o2 + j + 1] / 255., b[o2 + j + 2] / 255.); uv[i] = Vector2(b.decode_half(o3 + j), b.decode_half(o3 + j + 2))
 	A[Mesh.ARRAY_NORMAL] = no; A[Mesh.ARRAY_COLOR] = li; A[Mesh.ARRAY_TEX_UV] = uv; A[Mesh.ARRAY_TEX_UV2] = st; o = o3 + nv * 4; var ix := b.slice(o, o + ni * 4).to_int32_array(); var teile := [PackedInt32Array(), PackedInt32Array()]
 	for i in range(0, ni, 3): var t: int = int(st[ix[i]].x == 3.); teile[t].append(ix[i]); teile[t].append(ix[i + 1]); teile[t].append(ix[i + 2])
-	return teile.map(func(t): A[Mesh.ARRAY_INDEX] = t; var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, A); return m)
+	return teile.map(func(t): var B := A.duplicate(); B[Mesh.ARRAY_INDEX] = t; return B)
 
 func _haenge(b: Dictionary, form: int, ra: Texture2D, wo: Array) -> void:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/gemaelde.gdshader"); m.set_shader_parameter("rausch", ra); m.set_shader_parameter("form", form); var q := QuadMesh.new(); q.size = Vector2(b.b, b.h); q.material = m
 	var n := Vector3(b.n[0], b.n[1], b.n[2]).normalized(); var p := Vector3(b.p[0], b.p[1], b.p[2])
 	for w in wo: var mi := MeshInstance3D.new(); mi.mesh = q; mi.position = p; mi.basis = Basis.looking_at(-n, Vector3.UP if form == 0 else Vector3(0, 0, -1)); w.add_child(mi)
-	bilder.append({"k": b.k, "p": p, "n": n, "b": b.b, "h": b.h, "m": m, "form": form, "lage": Transform3D(Basis.looking_at(-n, Vector3.UP if form == 0 else Vector3(0, 0, -1)), p), "da": false, "gemalt": 0., "tex": null, "a": null})
-	if not b.k.begins_with("e"): var im := Image.new(); im.load_webp_from_buffer(FileAccess.get_file_as_bytes("res://data/galerie/%s.webp" % b.k)); im.generate_mipmaps(); bilder[-1].tex = ImageTexture.create_from_image(im); m.set_shader_parameter("bild", bilder[-1].tex); bilder[-1].a = ansichten[b.k]
+	bilder.append({"k": b.k, "p": p, "n": n, "b": b.b, "h": b.h, "m": m, "form": form, "lage": Transform3D(Basis.looking_at(-n, Vector3.UP if form == 0 else Vector3(0, 0, -1)), p), "da": false, "gemalt": 0., "geht": false, "tex": null, "a": null})
+	if not b.k.begins_with("e"): bilder[-1].tex = _textur(b.k); m.set_shader_parameter("bild", bilder[-1].tex); bilder[-1].a = ansichten[b.k]
 
 # ------------------------------------------------------------------ Auf und zu
 func oeffne() -> void:
+	if welt.film.an: welt.film.stopp()
 	if an: return
 	if welt.menue.foto: welt.menue._foto_ende()
 	if welt.menue.offen: welt.menue.schliesse()
-	if welt.film.an: welt.film.stopp()
 	if sv == null: _baue()
-	sanft = false; durch.auf(); kamera.near = .01; kamera.far = 60.; sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; var f: Array = Einst.fotos; an = true; visible = true; auf_t = Time.get_ticks_msec(); t_auf = 0.; hinein = null; get_tree().paused = true; get_viewport().disable_3d = true; welt.hud.visible = false; ort = Vector3(0, 1.7, 5.2); tempo = Vector2.ZERO; neig = 0.; gier = 0.
+	sanft = false; durch.auf(); kamera.near = .01; kamera.far = 60.; sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; an = true; visible = true; auf_t = Time.get_ticks_msec(); t_auf = 0.; hinein = null; get_tree().paused = true; get_viewport().disable_3d = true; welt.hud.visible = false; ort = Vector3(0, 1.7, 5.2); tempo = Vector2.ZERO; neig = 0.; gier = 0.
 	if welt.jetzt < 8: var r: Vector2 = welt.RICHT[welt.jetzt]; ort = Vector3(-r.x * 3.6, 1.7, -r.y * 3.6); gier = -atan2(r.x, -r.y)      # Blick auf die Wand der Welt, aus der man kommt
+	ordne(); welt.menue.fange()
+func ordne() -> void:                              # jedes Bild, wie es den Entdeckungen nach aussehen muss
+	var f: Array = Einst.fotos
 	for b in bilder:
+		b.geht = false
 		if b.k.begins_with("e"):
 			var i := f.size() - 1 - int(b.k.substr(1)); b.a = f[i] if i >= 0 else null; b.da = i >= 0; b.tex = Einst.foto_bild(f[i]) if i >= 0 else null; b.gemalt = 1. if b.da else 0.; b.m.set_shader_parameter("leer", 0. if b.da else 1.); b.m.set_shader_parameter("bild", b.tex)
 		else: b.da = Einst.funde.has(b.k); b.gemalt = 1. if b.da and Einst.gemalt.has(b.k) else 0.
 		b.m.set_shader_parameter("gemalt", b.gemalt)
-	welt.menue.fange()
-func verlasse() -> void: an = false; visible = false; hinein = null; get_viewport().disable_3d = false; get_tree().paused = false; welt.hud.visible = true; welt.menue.fange()
+func verblasse() -> void: for b in bilder: b.geht = not b.k.begins_with("e") and not Einst.funde.has(b.k)      # nach dem Rundflug
+func verlasse() -> void:
+	an = false; visible = false; hinein = null; get_viewport().disable_3d = false; get_tree().paused = false; welt.hud.visible = true; if not welt.film.an: welt.menue.fange()
 func schliesse() -> void: verlasse(); durch.zu(); sv.render_target_update_mode = SubViewport.UPDATE_DISABLED; Einst.sichere()
 func betrete(k: Transform3D, v: Vector3, sicht: float) -> void:      # aus der Landschaft durch den Rahmen zurueck in den Saal
 	an = true; visible = true; auf_t = Time.get_ticks_msec(); t_auf = 8.; hinein = null; blick = null; get_tree().paused = true; get_viewport().disable_3d = true; welt.hud.visible = false
@@ -99,12 +131,12 @@ func probe() -> void:                              # Aufruf mit gang: durch das 
 	await get_tree().create_timer(2.).timeout; welt.spieler.gier += PI
 
 func tritt_ein(b: Dictionary) -> void:
-	if hinein != null or b.a == null or not b.da: return
+	if hinein != null or b.a == null or not b.da or b.geht: return
 	hinein = {"b": b, "t": 0., "l": durch.auge(b), "q": kamera.quaternion}; welt.toene.welle.pitch_scale = 1.3; welt.toene.welle.play()
 
 # ------------------------------------------------------------------ Eingaben
 func _unhandled_input(e: InputEvent) -> void:
-	if not an or e.is_action("voll") or e.is_action("bild"): return
+	if not an or welt.film.an or e.is_action("voll") or e.is_action("bild"): return
 	get_viewport().set_input_as_handled(); var frisch := Time.get_ticks_msec() - auf_t < 300
 	if hinein != null: return
 	if e is InputEventMouse and e.device == InputEvent.DEVICE_ID_EMULATION and welt.finger.an: return
@@ -119,8 +151,13 @@ func betritt() -> void: if blick != null: tritt_ein(blick)
 
 # ------------------------------------------------------------------ Gehen und Sehen
 func _process(dt: float) -> void:
-	if not an: durch.tor_lauf(dt); return
+	if not an: durch.tor_lauf(dt); _bereite(); return
 	dt = minf(dt, .1); t_auf += dt; schleier.color.a = 1. - smoothstep(.05, .7, t_auf); _ton(dt)
+	if welt.film.an or punkt.visible == welt.film.an: punkt.visible = not welt.film.an
+	if welt.film.an:                               # die Kamera fuehrt scripts/film.gd
+		schleier.color.a = 0.; for x in [gross, klein, hinweis, get_node("Grund")]: x.modulate.a = 0.
+		durch.lauf(dt); return
+	for b in bilder: if b.geht: b.gemalt = maxf(b.gemalt - dt / 4., 0.); b.m.set_shader_parameter("gemalt", b.gemalt); if b.gemalt <= 0.: b.geht = false; b.da = false
 	if hinein != null: _gang(dt); durch.lauf(dt); return
 	var bl := Input.get_vector("bli", "bre", "bho", "bti"); schau(Vector2(bl.x * absf(bl.x), bl.y * absf(bl.y) * (-1. if Einst.w.umkehr else 1.)) * dt * 2.6)
 	var ein := Input.get_vector("li", "re", "vor", "zur"); var z := ein.rotated(-gier) * (6.4 if Input.is_action_pressed("schnell") else 3.3); tempo = tempo.lerp(z, 1. - exp(-dt * 8.)); var p := Vector2(ort.x, ort.z) + tempo * dt
@@ -150,7 +187,7 @@ func _sieh(dt: float) -> void:
 			if t > 0. and t < nah and t < (30. if b.form else 11.):
 				var x: Vector3 = o + v * t - b.p; var hoch: Vector3 = Vector3.UP.slide(b.n).normalized() if b.form == 0 else Vector3.FORWARD; var seit := hoch.cross(b.n)
 				if absf(x.dot(hoch)) < b.h * .5 + .2 and absf(x.dot(seit)) < b.b * .5 + .2: blick = b; nah = t
-		if b.da and b.gemalt < 1. and t_auf > .6 and (b.p - o).normalized().dot(v) > .80 and (b.p - o).length() < 14.: b.gemalt = minf(b.gemalt + dt / 3.2, 1.); b.m.set_shader_parameter("gemalt", b.gemalt); if b.gemalt >= 1.: Einst.gemalt[b.k] = true
+		if b.da and not b.geht and b.gemalt < 1. and t_auf > .6 and (b.p - o).normalized().dot(v) > .80 and (b.p - o).length() < 14.: b.gemalt = minf(b.gemalt + dt / 3.2, 1.); b.m.set_shader_parameter("gemalt", b.gemalt); if b.gemalt >= 1.: Einst.gemalt[b.k] = true
 		if b.form == 2: b.m.set_shader_parameter("leucht", 1. + .25 * sin(t_auf * .9))
 	_schrift(dt)
 func _schrift(dt: float) -> void:
@@ -159,10 +196,10 @@ func _schrift(dt: float) -> void:
 		var k: String = blick.k; var w := int(k.substr(1)) if k.length() == 2 else -1
 		if k.begins_with("e"):
 			a = Texte.t("g_eigen") if blick.da else Texte.t("g_leer"); c = (Texte.t("titel")[int(blick.a.w)] if int(blick.a.w) < 8 else "") if blick.da else Texte.t("g_leer2_f" if welt.finger.an else "g_leer2")
-		elif blick.da: a = Texte.t({"w": "titel", "b": "bau", "t": "tier"}[k[0]])[w] if w >= 0 else Texte.t("planet" if k == "oben" else "herz"); c = Texte.t("stile")[w + 1 if w >= 0 else 9 if k == "oben" else 10]
+		elif blick.da and not blick.geht: a = Texte.t({"w": "titel", "b": "bau", "t": "tier"}[k[0]])[w] if w >= 0 else Texte.t("planet" if k == "oben" else "herz"); c = Texte.t("stile")[w + 1 if w >= 0 else 9 if k == "oben" else 10]
 		else: a = Texte.t("unbekannt"); c = Texte.t("g_geh") % Texte.t("namen")[w].capitalize() if w >= 0 else Texte.t("tipp2") if k == "oben" else Texte.t("tipp3_f") if welt.finger.an else Texte.t("tipp3") % Texte.tief()
-		if blick.da: h = Texte.t("g_hinein_f" if welt.finger.an else "g_hinein")
-	elif t_auf < 7.: a = Texte.t("m_gal"); c = Texte.t("g_zahl") % [bilder.filter(func(b): return b.da and not b.k.begins_with("e")).size(), Einst.ALLE]; h = Texte.t("g_zurueck_f" if welt.finger.an else "g_zurueck")
+		if blick.da and not blick.geht: h = Texte.t("g_hinein_f" if welt.finger.an else "g_hinein")
+	elif t_auf < 7.: a = Texte.t("m_gal"); c = Texte.t("g_zahl") % [bilder.filter(func(b): return b.da and not b.geht and not b.k.begins_with("e")).size(), Einst.ALLE]; h = Texte.t("g_zurueck_f" if welt.finger.an else "g_zurueck")
 	var neu := a != ""
 	for x in [[gross, a], [klein, c], [hinweis, h]]:
 		if neu: x[0].text = x[1]

@@ -182,19 +182,19 @@ def luft(q, kind):
     if kind == 3: z.merge(qualle(q), scale=9.)
     return z
 
-def qualle(q):
-    z = Netz(); S = [64, 32, 14][q]; R.seed(77)
-    t = np.linspace(0, 1, [18, 10, 6][q]); a = t * 1.72; prof = np.stack([np.sin(a) * (1 + .1 * t**6), np.cos(a) * .82], -1); inn = prof[::-1] * V(.93, .9) - V(0, .02); pr = np.vstack([prof, inn])
+def qualle(q, nah=False):              # nah: die eine Mutterqualle, unter die man fliegen kann
+    z = Netz(); S = 160 if nah else [64, 32, 14][q]; R.seed(77)
+    t = np.linspace(0, 1, 40 if nah else [18, 10, 6][q]); a = t * 1.72; prof = np.stack([np.sin(a) * (1 + .1 * t**6), np.cos(a) * .82], -1); inn = prof[::-1] * V(.93, .9) - V(0, .02); pr = np.vstack([prof, inn])
     k = np.concatenate([t, t[::-1]]); lob = lambda a_, i: (1 + .035 * np.cos(a_ * 16) * math.sin(math.pi * i)**2, 0)
     z.lathe(pr, S, np.array([lerp(VIOL * .8, TEAL, x**3) for x in k]), V(0, 0, .3), 0., wob=lob, e=.12 + 1.1 * k**7, art=4.)
     for i in range([30, 16, 6][q]):
-        an = i / [30, 16, 6][q] * 6.283; d = V(math.cos(an), math.sin(an), 0); L = u(2.2, 4.6); n = [10, 6, 4][q]; tt = np.linspace(0, 1, n)[:, None]
-        z.tube(d * .97 * (1 - tt * .25) - UP * (.12 + L * tt) + .1 * np.sin(tt * 9 + i) * V(-d[1], d[0], 0), np.linspace(.016, .005, n), 3, lerp(VIOL, TEAL, tt), d * .9, .4 + u(0, .2), e=.25 + .9 * tt[:, 0], art=4.)
+        an = i / [30, 16, 6][q] * 6.283; d = V(math.cos(an), math.sin(an), 0); L = u(2.2, 4.6); n = 30 if nah else [10, 6, 4][q]; tt = np.linspace(0, 1, n)[:, None]
+        z.tube(d * .97 * (1 - tt * .25) - UP * (.12 + L * tt) + .1 * np.sin(tt * 9 + i) * V(-d[1], d[0], 0), np.linspace(.016, .005, n), 7 if nah else 3, lerp(VIOL, TEAL, tt), d * .9, .4 + u(0, .2), e=.25 + .9 * tt[:, 0], art=4.)
     for i in range([7, 5, 3][q]):
-        an = i * .9; d = V(math.cos(an), math.sin(an), 0); w = V(-d[1], d[0], 0); n = [16, 9, 5][q]; vs, cc = [], []
+        an = i * .9; d = V(math.cos(an), math.sin(an), 0); w = V(-d[1], d[0], 0); n = 90 if nah else [16, 9, 5][q]; vs, cc = [], []
         for k_ in range(n + 1): s = k_ / n; p = d * (.22 + .1 * math.sin(s * 7 + i)) + UP * (.35 - 3.1 * s); b = .24 * (1 - s)**.7 * (1 + .5 * math.sin(s * 40)); vs += [p - w*b, p + d * .07 * math.sin(s * 23), p + w*b]; cc += [MAG, VIOL, MAG]
         z.add(vs, [g for k_ in range(n) for g in ((k_*3, k_*3+1, k_*3+4, k_*3+3), (k_*3+1, k_*3+2, k_*3+5, k_*3+4))], np.array(cc), UP * .3, .3, e=.5, art=4.)
-    z.blob(V(0, 0, .28), .3, 3 - q, MAG, V(0, 0, .28), .2, amp=.5, freq=2, e=1.6, art=4.); return z
+    z.blob(V(0, 0, .28), .3, 5 if nah else 3 - q, MAG, V(0, 0, .28), .2, amp=.5, freq=2, e=1.6, art=4.); return z
 
 # ---------------------------------------------------------------- Bauwerke (Stein fuer Stein)
 KOL = {}
@@ -382,7 +382,7 @@ G = {
  "klein": lambda: [bau(f"M{i}_{q}", f(q), i*22, dist=2) for i, f in enumerate((kristalle, blume, basalt, koralle)) for q in range(3)] + [bau(f"S{i}_{q}", fels(q, i), i*22, dist=1.5) for i in range(4) for q in range(3)],
  "luft": lambda: [bau(f"A{i}_{q}", luft(q, i), i*60, dist=8, boden=False) for i in range(4) for q in range(3)],
  "bau": lambda: [(lambda r: (KOL.__setitem__(i, r[1]), bau(f"L{i}_0", r[0], i*200, dist=9)))(f()) for i, f in enumerate((dom, pagode, ring, nautilus))] + [json.dump([KOL[i] for i in range(4)], open(os.path.join(ROOT, "data", "kollision.json"), "w"))],
- "tier": lambda: [bau(n, f(), i*90, dist=5, boden=False) for i, (n, f) in enumerate((("manta", manta), ("wal", wal), ("drache", drache), ("qualle", lambda: qualle(0))))],
+ "tier": lambda: [bau(n, f(), i*90, dist=5, boden=False) for i, (n, f) in enumerate((("manta", manta), ("wal", wal), ("drache", drache), ("qualle", lambda: qualle(0, True))))],
 }
 def los(G):
     g = sys.argv[sys.argv.index("--") + 1]; start(); G[g]()

@@ -14,7 +14,7 @@ var reif := 0                      # Bilder, seit die Welt dahinter steht
 var da := 0.0                      # 0 gemalt, 1 lebendig
 var nah := 0.0
 var heim = null                    # Zustand der Welt vor dem Besuch
-var tor = null                     # {b, fenster, z}: der Rahmen, der nach dem Durchgehen in der Welt steht
+var tor = null                     # {b, fenster, z, weg}: der Rahmen, der nach dem Durchgehen in der Welt steht
 var kasten: MeshInstance3D
 var m_tor: ShaderMaterial
 var hinten: MeshInstance3D         # Rueckseite des Rahmens: der Saal, am Bild gespiegelt. Uebrig bleibt nur das Gold.
@@ -43,6 +43,7 @@ static func ansicht(b: Dictionary) -> Array:      # [Fenster in der Welt, Augena
 	var a: Dictionary = b.a; var w := Basis.from_euler(Vector3(a.neig, a.gier, 0)); var d: float = b.h * .5 / tan(deg_to_rad(a.sicht) * .5); return [Transform3D(w, Vector3(a.p[0], a.p[1], a.p[2]) - w.z * d), d]
 
 # ------------------------------------------------------------------ im Saal
+func raeume() -> void: tor_weg(); _loese(); heim = null; if wv: wv.render_target_update_mode = SubViewport.UPDATE_DISABLED
 func auf() -> void: tor_weg(); heim = welt.lage(); bild = null; da = 0.
 func zu() -> void: _loese(); wv.render_target_update_mode = SubViewport.UPDATE_DISABLED; if heim != null: welt.stelle_lage(heim)
 func _loese() -> void:
@@ -50,6 +51,7 @@ func _loese() -> void:
 	bild = null; da = 0.
 
 func _waehle():
+	if welt.film.an: return welt.film.ziel if welt.film.ziel != null and welt.film.ziel.gemalt >= 1. else null
 	if g.hinein != null: return g.hinein.b
 	var best = null; var wert := 1.; var o: Vector3 = g.kamera.position; var v: Vector3 = -g.kamera.basis.z
 	for b in g.bilder:
@@ -84,9 +86,12 @@ func lauf(dt: float) -> void:
 
 func _hindurch() -> void:                          # vom Saal in die Welt
 	var b = bild; var k := wk.global_transform; var s: Node3D = welt.spieler; var t: Vector3 = fenster.basis * b.lage.basis.inverse() * (g.gang_v if g.hinein != null else Vector3(g.tempo.x, 0, g.tempo.y))
-	tor = {"b": b, "fenster": fenster, "z": -.01, "stil": welt.gast}; g.verlasse(); b.m.set_shader_parameter("lebt", 0.); bild = null; da = 0.; heim = null; wv.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	g.verlasse(); b.m.set_shader_parameter("lebt", 0.); bild = null; da = 0.; heim = null; wv.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	var e := k.basis.get_euler(); s.position = k.origin; s.gier = e.y; s.neig = clampf(e.x, -1.5, 1.5); s.kipp = (Basis.from_euler(Vector3(s.neig, s.gier, 0)).inverse() * k.basis).get_rotation_quaternion(); s.tempo = t; s.kamera.fov = g.kamera.fov; s.kamera.global_transform = k; welt.nachhall = 3.5 if welt.gast >= 0 else 0.
-	b.m.set_shader_parameter("ist_tor", true); var m := .33 if b.k[0] == "w" else .25 if b.form == 0 and b.k[0] != "e" else .07 if b.form == 0 else .36; tor.rand = m
+	stelle_tor(b, fenster, welt.gast)
+
+func stelle_tor(b: Dictionary, wo: Transform3D, stil: int, weg := WEG) -> void:      # Rahmen in die Landschaft setzen, die Kamera steht dahinter
+	tor_weg(); tor = {"b": b, "fenster": wo, "z": -.01, "stil": stil, "weg": weg}; b.m.set_shader_parameter("ist_tor", true); var m := .33 if b.k[0] == "w" else .25 if b.form == 0 and b.k[0] != "e" else .07 if b.form == 0 else .36; tor.rand = m
 	kasten.mesh.size = Vector3(b.b + 2. * m, b.h + 2. * m, .5); var n: Vector3 = b.n; hinten.basis = Basis(Vector3(1. - 2. * n.x * n.x, -2. * n.x * n.y, -2. * n.x * n.z), Vector3(-2. * n.y * n.x, 1. - 2. * n.y * n.y, -2. * n.y * n.z), Vector3(-2. * n.z * n.x, -2. * n.z * n.y, 1. - 2. * n.z * n.z)); hinten.position = b.p * 1. - hinten.basis * b.p
 	tor_lauf(0.)
 
@@ -102,7 +107,7 @@ func _zeige(modus: int) -> void:
 func tor_lauf(_dt: float) -> void:
 	if tor == null: return
 	var k: Camera3D = welt.get_viewport().get_camera_3d(); var s: Node3D = welt.spieler; var b = tor.b; var f: Transform3D = welt.biege(tor.fenster); var l: Vector3 = f.affine_inverse() * k.global_position; var d := l.length()
-	if d > WEG or b.a == null: tor_weg(); return
+	if d > tor.weg or b.a == null: tor_weg(); return
 	var frei: bool = not get_tree().paused
 	if frei and tor.z < 0. and l.z >= 0. and l.z < 3. and ist_drin(b, l): _zurueck(f, k); return
 	if frei and tor.z > 0. and l.z < .4 and l.z > -3. and ist_drin(b, l, tor.rand): s.position += f.basis.z * (.4 - l.z); l.z = .4      # von vorn ist es ein Gemaelde
@@ -111,7 +116,7 @@ func tor_lauf(_dt: float) -> void:
 	kasten.global_transform = f; var sicht: bool = d < 5. or (-k.global_basis.z).dot((f.origin - k.global_position).normalized()) > .25; kasten.visible = sicht; hinten.visible = sicht and l.z < 0.; g.sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS if sicht else SubViewport.UPDATE_DISABLED
 	if not sicht: return
 	_gleich(); g.kamera.transform = b.lage * f.affine_inverse() * k.global_transform; g.kamera.fov = k.fov; g.kamera.near = maxf(.01, d * .02); g.kamera.far = 60. + d; _zeige(1 if l.z < 0. else 2)
-	m_tor.set_shader_parameter("deck", 1. - smoothstep(WEG * .7, WEG, d)); m_tor.set_shader_parameter("roh", welt.env.tonemap_mode == Environment.TONE_MAPPER_LINEAR); m_tor.set_shader_parameter("hell", welt.env.tonemap_exposure)
+	m_tor.set_shader_parameter("deck", 1. - smoothstep(tor.weg * .7, tor.weg, d)); m_tor.set_shader_parameter("roh", welt.env.tonemap_mode == Environment.TONE_MAPPER_LINEAR); m_tor.set_shader_parameter("hell", welt.env.tonemap_exposure)
 
 func _zurueck(f: Transform3D, k: Camera3D) -> void:      # aus der Welt in den Saal
 	var b = tor.b; var c: Transform3D = b.lage * f.affine_inverse() * k.global_transform; var t: Vector3 = b.lage.basis * f.basis.inverse() * welt.spieler.tempo; var fo := k.fov; welt.spieler.heben = 0.

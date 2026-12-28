@@ -18,8 +18,11 @@ Eine begehbare Fantasiewelt. Sie beginnt als leeres Papier. Deine Bewegung bring
 | ![Innen](docs/inside.jpg) | | |
 
 ## Starten
-- **Browser:** [kaveyro.github.io/everyward](https://kaveyro.github.io/everyward/?lang=de), 65 MB, am besten mit Tastatur, Maus und einer ordentlichen Grafikkarte. Handy und Tablet bekommen Touch-Steuerung und niedrige Grafik, geprüft ist das bisher nur auf einem nachgestellten Handy. Stockt es, hilft `G` oder `?quality=low` in der Adresse. Dort gibt es weniger Gras und keine Spiegelungen, Kontaktschatten und Nebelstrahlen aus dem Bildraum.
-- **Windows, volle Grafik:** Godot 4.8 nach `C:\Godot` legen, `Start Everyward.bat` doppelklicken, mit `L` auf Deutsch umschalten. `T` startet den Rundflug.
+- **Browser:** [kaveyro.github.io/everyward](https://kaveyro.github.io/everyward/?lang=de), 69 MB, am besten mit Tastatur, Maus und einer ordentlichen Grafikkarte. Handy und Tablet bekommen Touch-Steuerung und niedrige Grafik, geprüft ist das bisher nur auf einem nachgestellten Handy. Stockt es, hilft `G` oder `?quality=low` in der Adresse. Dort gibt es weniger Gras und keine Spiegelungen, Kontaktschatten und Nebelstrahlen aus dem Bildraum.
+- **Windows, volle Grafik:** [Everyward-windows.zip](https://github.com/kaveyro/everyward/releases/latest) (224 MB) laden, entpacken, `Everyward.exe` starten und mit `L` auf Deutsch umschalten. Installiert wird nichts. Nötig ist eine Grafikkarte mit Vulkan. Das Programm ist nicht signiert, deshalb kann Windows vor dem ersten Start warnen.
+- **Aus dem Quelltext:** Godot 4.8 nach `C:\Godot` legen und `Start Everyward.bat` doppelklicken.
+
+`T` startet den Rundflug, im Browser hat er auch einen eigenen Knopf auf der Startseite.
 
 | | Name | Gelände | Bauwerk | Tier |
 |---|---|---|---|---|
@@ -34,14 +37,21 @@ Eine begehbare Fantasiewelt. Sie beginnt als leeres Papier. Deine Bewegung bring
 | **Oben** | | Das Land rollt sich zu einem kleinen Planeten zusammen | | |
 | **Innen** | | Der Horizont schließt sich über dir, in der Mitte hängt eine Sonne | | |
 
-Eine Richtung zählt, wenn du etwa eine Sekunde lang bis auf 17 Grad genau in sie gehst. Dazwischen bleibt die Welt, wie sie ist.
+Eine Richtung zählt, wenn du etwa eine Sekunde lang bis auf 17 Grad genau in sie gehst. Dazwischen bleibt die Welt, wie sie ist, nur auf dem leeren Papier zählt die nächstgelegene Richtung.
 
 Fliegst du innen in die Sonne, stülpt sich die Welt nach außen und du stehst über dem Planeten.
 
-Der Atlas im Menü füllt sich beim Gehen: acht Welten, ihre Bauwerke und Tiere, der kleine Planet und die Hohlwelt, zusammen 26 Entdeckungen. Die Raute über dem Kompass zeigt zum nächsten Bauwerk, das du noch nicht kennst. In bekannte Welten kannst du aus dem Atlas zurückreisen. Der Fotomodus hält die Welt an und lässt die Kamera frei fliegen, Bilder landen in `bilder/`, im Browser bei den Downloads.
+Der Atlas im Menü füllt sich beim Gehen: acht Welten, ihre Bauwerke und Tiere, der kleine Planet und die Hohlwelt, zusammen 26 Entdeckungen. Die Raute über dem Kompass zeigt zum nächsten Bauwerk, das du noch nicht kennst. In bekannte Welten kannst du aus dem Atlas zurückreisen. Der Fotomodus hält die Welt an und lässt die Kamera frei fliegen, Bilder landen in `Bilder/Everyward`, im Browser bei den Downloads, beim Start aus dem Quelltext in `bilder/`.
+
+## Rundflug
+![Rundflug](docs/tour.jpg)
+
+`T` startet einen Flug von viereinhalb Minuten ohne einen einzigen Schnitt: vom leeren Papier durch alle acht Welten, durch Bilderrahmen in die Galerie und wieder hinaus, hinauf zum kleinen Planeten, in die Hohlwelt und zurück. Er hat eine eigene Musik, in der jede neue Welt und jeder Rahmen auf einen Schlag fällt.
+
+Beweg dich, und du übernimmst genau dort, wo die Kamera ist. Die Pfeiltasten (Controller: LB / RB) springen zwischen den Kapiteln, mit der Maus siehst du dich um, `Esc` bringt dich dorthin zurück, wo du gestartet bist. Entdeckungen zählt der Rundflug nicht.
 
 ## Gemalte Welt
-Mit `B` übernehmen Pinselstriche die Welt. Jede Richtung hat ihre eigene Schule: Romantik im Norden, Impressionismus im Osten, Expressionismus im Süden, Jugendstil im Westen, Farbholzschnitt im Nordosten, Pointillismus im Südosten, Barock im Südwesten und eine Sternennacht im Nordwesten. Von oben ist der Planet ein Mosaik, die Hohlwelt ein Glasfenster. Weiteres Drücken von `B` hält einen Stil überall fest. Anfangs ist das aus, es geht auch im Fotomodus.
+Die Welt ist gemalt. Jede Richtung hat ihre eigene Schule: Romantik im Norden, Impressionismus im Osten, Expressionismus im Süden, Jugendstil im Westen, Farbholzschnitt im Nordosten, Pointillismus im Südosten, Barock im Südwesten und eine Sternennacht im Nordwesten. Von oben ist der Planet ein Mosaik, die Hohlwelt ein Glasfenster. `B` schaltet die Farbe aus und wieder an, auch im Fotomodus; so sieht die Welt auf den zehn kleinen Bildern oben aus. In den Einstellungen lässt sich ein Stil überall festhalten, `B` merkt ihn sich.
 
 | | | |
 |---|---|---|
@@ -69,9 +79,10 @@ Der Rahmen bleibt hinter dir im Freien stehen. Durch ihn siehst du den Saal und 
 | Schneller | Umschalt | RB / linken Stick drücken |
 | Flug an/aus | F | Y |
 | Rundflug an/aus, jede Bewegung übernimmt | T | Select |
+| Rundflug: voriges, nächstes Kapitel | ← → | LB / RB |
 | Menü: Einstellungen, Atlas, Vollbild | Esc | Start |
 | Atlas | M | Steuerkreuz unten |
-| Gemalte Welt: nächster Stil, mit Umschalt: voriger | B | Steuerkreuz rechts |
+| Gemalte Welt an/aus | B | Steuerkreuz rechts |
 | Galerie an/aus | V | Steuerkreuz links |
 | Fotomodus | P | X |
 | Grafikstufe, Sprache | G, L | |
@@ -92,12 +103,14 @@ Touch: Der linke Daumen geht, weiter hinausgeschoben läuft er. Rechts wischen z
 - `blender/galerie.py`: der Saal mit in Cycles gebackenem Licht, nach `data/galerie/saal.bin`. `scripts/galerie.gd`, `shaders/saal*` und `gemaelde.gdshader` zeigen ihn. `bash tests/gemaelde.sh male` malt die Bilder aus dem Spiel heraus, ihre Standpunkte stehen in `data/galerie/ansichten.json`.
 - `scripts/finger.gd`: Touch-Steuerung.
 - `scripts/menue.gd`: Menü, Atlas, Fotomodus und Vollbild, `scripts/zeile.gd` zeichnet eine Menüzeile, `scripts/einstellungen.gd` sichert Einstellungen und Entdeckungen in `user://everyward.cfg`.
-- `scripts/spieler.gd`: Bewegung, und wann eine Richtung als eindeutig gilt (`_richtung`). `scripts/film.gd`: Ablauf des Rundflugs.
+- `scripts/spieler.gd`: Bewegung, und wann eine Richtung als eindeutig gilt (`_richtung`).
+- `data/rundflug.json`: das Drehbuch des Rundflugs in Takten zu drei Sekunden: Kamerabahn, neue Welten, Tiere, Rahmen. `scripts/film.gd` spielt es ab, `blender/musik.py` komponiert die Musik aus derselben Datei.
 
 ## Browserfassung
 Der Browser rechnet mit Godots Compatibility-Renderer. Himmel, Dunst und Farben kommen dort aus einem eigenen Durchgang (`shaders/ausgabe.gdshader`), damit beide Fassungen gleich aussehen.
 - `bash web/bauen.sh` baut nach `web/seite`, `bash web/bauen.sh daten` packt auch Gelände und Netze neu. Braucht `web_nothreads_*.zip` aus Godots Export-Vorlagen in `web/vorlagen`.
 - `node web/shader.mjs` schneidet alle Shaderprogramme mit. Die Seite übersetzt sie beim Laden gleichzeitig, sonst dauert der Start unter Windows 40 statt 11 Sekunden. **Nach jeder Änderung an Shadern oder Licht neu laufen lassen**, dabei muss `web/seite` auf Port 8426 ausgeliefert werden (`python -m http.server 8426 -d web/seite`).
+- `bash web/windows.sh` baut die Fassung zum Herunterladen für Windows. Braucht `windows_release_x86_64.exe` aus denselben Export-Vorlagen.
 - `bash web/veroeffentlichen.sh` legt `web/seite` auf den Zweig `gh-pages`.
 
 ## Prüfen
@@ -111,7 +124,7 @@ Der Browser rechnet mit Godots Compatibility-Renderer. Himmel, Dunst und Farben 
 - `bash tests/saal.sh alles bild:0,5.2,0,4` macht ein Bild in der Galerie, `tests/ruhe.gd` misst, wie stark die Pinselstriche beim Gehen flimmern.
 - `bash tests/web.sh` stellt beide Renderer in allen acht Welten nebeneinander.
 - `bash tests/bild.sh name:wahrheit,x,hoehe,z,blick,neigung` legt ein Bild in `shots/` ab und nennt Bildzeit und Dreiecke.
-- `bash tests/film.sh 2,6 9,18` nimmt Abschnitte des Rundflugs gleichzeitig als Entwurf auf, `bash tests/film.sh fertig` den ganzen Film. `tests/kurs.gd` meldet ohne Bild, wo der Rundflug Bäume streift, `tests/takt.gd` misst Bildzeiten, `tests/punkte.sh` findet ungültige schwarze Pixel.
+- `bash tests/film.sh 0,1 4,5` nimmt Abschnitte des Rundflugs gleichzeitig als Entwurf auf, `bash tests/film.sh fertig` den ganzen Film. `python tests/flug.py` prüft Tempo, Drehung und Abstände der Kamerabahn, ohne das Spiel zu starten, `tests/takt.gd` misst Bildzeiten, `tests/punkte.sh` findet ungültige schwarze Pixel.
 - `bash tests/spiel.sh` spielt Gehen, Richtungswechsel, Flug, Innenwelt, Ausbruch und die begehbaren Bauwerke durch, in drei Teilen gleichzeitig.
 
 ## Fremde Bestandteile

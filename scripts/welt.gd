@@ -49,6 +49,8 @@ var bauten: Array = []
 var tiere := []
 var tier_da := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 var tier_mitte := Vector3.ZERO
+var tier_fest := {}                # im Rundflug: Mitte der Bahnen je Welt
+var tier_ab := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]      # und wie weit ihre Uhr vorgeht
 var boden_lod: Array = []
 var reihe := 0
 var spieler: Node3D
@@ -105,7 +107,7 @@ func _ready() -> void:
 		if x.begins_with("lang="): Texte.sprache = "de" if x == "lang=de" else "en"
 		elif x.begins_with("daten="): daten = x.substr(6)       # zum Pruefen: Browserdaten am PC laden
 		elif x.begins_with("stufe="): stufe = clampi(int(x.substr(6)), 0, 2)
-	selbst = selbst and stufe > 0
+	selbst = selbst and (stufe > 0 or Einst.w.malen >= 0)
 	H = FileAccess.get_file_as_bytes(daten + "hoehe.bin").to_float32_array()
 	H2 = FileAccess.get_file_as_bytes(daten + "hoehe2.bin").to_float32_array()
 	plaetze = JSON.parse_string(FileAccess.get_file_as_string("res://data/plaetze.json"))
@@ -140,6 +142,7 @@ func _ready() -> void:
 		if x.begins_with("stil="): malstil = clampi(int(x.substr(5)), -1, 10)
 		if x == "galerie": galerie.oeffne.call_deferred()
 		if x == "gang": galerie.probe.call_deferred()
+		if x.begins_with("tempo="): Engine.time_scale = float(x.substr(6))      # fuer web/shader.mjs
 		if x == "film": film.start()
 		elif x.begins_with("ab="): film.ab(int(x.substr(3)))
 		elif x.begins_with("bis="): film.bis = int(x.substr(4))
@@ -184,7 +187,14 @@ func rufe(w: int, p: Vector2) -> void:
 	himmel.set_shader_parameter("wohin", Vector3(RICHT[w].x, .12, RICHT[w].y).normalized())
 	toene.welle.pitch_scale = [1.12, 1.0, .75, .84, 1.2, .92, .66, 1.05][w]; toene.welle.play(); spieler.stoss(); hud.neue_wahrheit(w); blitz = 1.
 
-func setze_malstil(n: int) -> void: malstil = posmod(n + 1, 12) - 1; Einst.w.malen = malstil; nachhall = 0.; stil_da = malstil; Einst.sichere()
+func setze_malstil(n: int) -> void:
+	malstil = posmod(n + 1, 12) - 1; Einst.w.malen = malstil; if malstil >= 0: Einst.w.malwahl = malstil
+	nachhall = 0.; stil_da = malstil; Einst.sichere()
+func schalte_malen() -> void: setze_malstil(-1 if malstil >= 0 else clampi(int(Einst.w.malwahl), 0, 10))      # B: aus und wieder an, der gewaehlte Stil bleibt
+func malt_schon() -> bool:                         # im Browser uebersetzt die Seite die Malprogramme erst nach dem Start, so lange bleibt es bei der ungemalten Welt
+	if not farben_da: farben_da = not OS.has_feature("web") or reihe % 20 == 0 and JavaScriptBridge.eval("window.FARBEN === false ? 0 : 1") == 1
+	return farben_da
+var farben_da := false
 func malstil_name() -> String: return Texte.t("aus") if malstil < 0 else Texte.t("stile")[malstil]
 
 func setze_stufe(n: int) -> void:
@@ -200,7 +210,9 @@ var _traeg := 0.0
 func _pruefe_tempo(dt: float) -> void:      # vier Sekunden unter 32 Bildern: eine Stufe tiefer
 	if not selbst or zeit < 6.: return
 	_traeg = clampf(_traeg + (dt if dt > 1. / 32. else -dt), 0., 9.)
-	if _traeg > 4.: _traeg = 0.; setze_stufe(stufe - 1); selbst = stufe > 0; hud.melde(Texte.t("gesenkt"), 4.)
+	if _traeg <= 4.: return
+	_traeg = 0.; if stufe > 0: setze_stufe(stufe - 1); selbst = stufe > 0 or malstil >= 0; hud.melde(Texte.t("gesenkt"), 4.)
+	else: malstil = -1; selbst = false; hud.melde(Texte.t("ungemalt"), 4.)      # nur fuer diesen Besuch
 
 func gesehen_alle() -> void: hud.ansage_t = 99.; hud.tipp_t = 0.
 
@@ -213,7 +225,7 @@ func naechstes(w: int, ab := 0.) -> Vector2:      # Mitte des naechsten Bauwerks
 	return best
 
 func _drache() -> Vector3:                         # Kopf des Drachen, wie pfad() in shaders/tier.gdshader
-	var u := zeit * .13; return tier_mitte + Vector3(cos(u) * (165. + 40. * sin(u * 3.)), 92. + 30. * sin(u * 2. + .7) + 9. * sin(u * 7.), sin(u) * (165. + 40. * sin(u * 3.)) + 20. * sin(u * 5.))
+	var u: float = (zeit + tier_ab[2]) * .13; return tier_fest.get(2, tier_mitte) + Vector3(cos(u) * (165. + 40. * sin(u * 3.)), 92. + 30. * sin(u * 2. + .7) + 9. * sin(u * 7.), sin(u) * (165. + 40. * sin(u * 3.)) + 20. * sin(u * 5.))
 
 func _entdecken() -> void:
 	if reihe % 12 != 0: return
@@ -251,7 +263,7 @@ func versetze(z: int) -> void:                     # 0-7 zum Bauwerk dieser Welt
 	s.fliegt = false; s.am_boden = true; s.gier = -atan2(r.x, -r.y); s.neig = .06; s.position = Vector3(p.x, 0, p.y); k_ist = krumm_ziel(); rufe(z, p); s.position.y = maxf(hoehe(p), 0.) + s.AUGE
 
 func stell_dich(a: Dictionary) -> void:             # genau die Ansicht eines Gemaeldes (data/galerie/ansichten.json) oder eines eigenen Fotos
-	var s := spieler; film.stopp(); s.tempo = Vector3.ZERO; s.ladung = Vector2.ZERO; s.wahl = -1; s.wahl_t = 0.; s.tauch = 0.; s.ausbruch = 0.; s.gleissen = 0.; s.roll = 0.
+	var s := spieler; s.tempo = Vector3.ZERO; s.ladung = Vector2.ZERO; s.wahl = -1; s.wahl_t = 0.; s.tauch = 0.; s.ausbruch = 0.; s.gleissen = 0.; s.roll = 0.; if not film.an: tier_ab.fill(0.)
 	var i := int(a.w); wellen = []; grundw = i; jetzt = i; innen = a.get("innen", false); stimm = _eins(i); stimm2 = _eins(i - 4); leer = 1. - stimm.dot(Vector4.ONE) - stimm2.dot(Vector4.ONE); h_alt = stimm; h_neu = stimm; h_alt2 = stimm2; h_neu2 = stimm2; h_lauf = 1.
 	s.position = Vector3(a.p[0], a.p[1], a.p[2]); s.gier = a.gier; s.neig = a.neig; zeit = a.zeit; tier_mitte = Vector3(a.m[0], a.m[1], a.m[2]) if a.has("m") else Vector3(a.p[0], clampf(a.p[1] - 25., 0., 110.), a.p[2])
 	s.fliegt = innen or s.position.y > hoehe(Vector2(s.position.x, s.position.z)) + 3.5; s.am_boden = not s.fliegt; k_ist = krumm_ziel(); innen_wert = clampf(-k_ist * R_PLANET, 0., 1.); kosmos = innen_wert * .85 if innen else smoothstep(170., 520., s.position.y)
@@ -260,13 +272,13 @@ func stell_dich(a: Dictionary) -> void:             # genau die Ansicht eines Ge
 const LAGE := ["grundw", "jetzt", "innen", "stimm", "stimm2", "leer", "h_alt", "h_neu", "h_alt2", "h_neu2", "h_lauf", "kosmos", "innen_wert", "k_ist", "zeit", "tier_mitte", "drift", "farbe_da", "stil_da", "gast", "nachhall"]
 const LAGE_S := ["position", "gier", "neig", "tempo", "fliegt", "am_boden", "ladung", "wahl", "wahl_t", "tauch", "ausbruch", "gleissen", "roll"]
 func lage() -> Dictionary:                         # alles, was man braucht, um hierher zurueckzukommen
-	var d := {"wellen": wellen.duplicate(true), "tier_da": tier_da.duplicate(), "fov": spieler.kamera.fov, "kam": spieler.kamera.transform}
+	var d := {"wellen": wellen.duplicate(true), "tier_da": tier_da.duplicate(), "fov": spieler.kamera.fov, "kam": spieler.kamera.transform, "tier_ab": tier_ab.duplicate()}
 	for n in LAGE: d[n] = get(n)
 	for n in LAGE_S: d["s_" + n] = spieler.get(n)
 	return d
 func stelle_lage(d: Dictionary) -> void:
 	wellen = d.wellen.duplicate(true); for i in 8: tier_da[i] = d.tier_da[i]
-	for n in LAGE: set(n, d[n])
+	tier_ab = d.tier_ab.duplicate(); for n in LAGE: set(n, d[n])
 	for n in LAGE_S: spieler.set(n, d["s_" + n])
 	spieler.kamera.fov = d.fov; spieler.kamera.transform = d.kam
 
@@ -277,9 +289,11 @@ func biege(t: Transform3D) -> Transform3D:         # wie biege() und drehe() in 
 
 func beginne_neu() -> void:                        # leeres Papier, die Entdeckungen bleiben
 	if galerie.durch.tor != null: galerie.durch.tor_weg()
-	film.stopp(); wellen = []; grundw = LEER; jetzt = LEER; innen = false; stimm = Vector4.ZERO; stimm2 = Vector4.ZERO; h_alt = Vector4.ZERO; h_neu = Vector4.ZERO; h_alt2 = Vector4.ZERO; h_neu2 = Vector4.ZERO; h_lauf = 1.; kosmos = 0.; for i in 8: tier_da[i] = 0.
-	var s := spieler; s.position = Vector3(0, hoehe(Vector2.ZERO) + s.AUGE, 0); s.tempo = Vector3.ZERO; s.ladung = Vector2.ZERO; s.wahl = -1; s.wahl_t = 0.; s.gier = 0.; s.neig = .03; s.fliegt = false; s.am_boden = true; s.ausbruch = 0.; s.gleissen = 0.; k_ist = krumm_ziel(); hud.gesehen = {}
+	film.stopp(); leere(); hud.gesehen = {}
 	hud.ansage(Texte.t("name"), Texte.t("motto"), Color(.24, .26, .32), Texte.t("los"), 8.)
+func leere() -> void:
+	wellen = []; grundw = LEER; jetzt = LEER; innen = false; stimm = Vector4.ZERO; stimm2 = Vector4.ZERO; h_alt = Vector4.ZERO; h_neu = Vector4.ZERO; h_alt2 = Vector4.ZERO; h_neu2 = Vector4.ZERO; h_lauf = 1.; kosmos = 0.; for i in 8: tier_da[i] = 0.
+	var s := spieler; s.position = Vector3(0, hoehe(Vector2.ZERO) + s.AUGE, 0); s.tempo = Vector3.ZERO; s.ladung = Vector2.ZERO; s.wahl = -1; s.wahl_t = 0.; s.gier = 0.; s.neig = .03; s.fliegt = false; s.am_boden = true; s.ausbruch = 0.; s.gleissen = 0.; k_ist = krumm_ziel(); leer = 1.
 
 func krumm_ziel() -> float:
 	if innen: return -1. / R_PLANET
@@ -343,7 +357,7 @@ func _stimmung(_dt: float) -> void:
 	env.glow_intensity = (le + blitz * .15) * (4. if einfach else 1.); env.tonemap_exposure = 1. + blitz * blitz * .12 + spieler.gleissen * 6.
 
 func _malen(dt: float) -> void:      # legt die gemalte Fassung ueber das Bild
-	nachhall = maxf(nachhall - dt, 0.); var will := gast if nachhall > 0. else malstil; if farbe_da <= 0. and will >= 0: stil_da = will
+	nachhall = maxf(nachhall - dt, 0.); var will := gast if nachhall > 0. else malstil if malt_schon() else -1; if farbe_da <= 0. and will >= 0: stil_da = will
 	if will >= 0 and nachhall > 0.: stil_da = will
 	farbe_da = move_toward(farbe_da, 1. if will >= 0 and stil_da == will else 0., dt * (1.6 if malstil >= 0 else .45 if will < 0 and gast >= 0 else 1.6)); if farbe_da <= 0. and nachhall <= 0.: gast = -1
 	var an := farbe_da > 0.
@@ -359,6 +373,7 @@ func _malen(dt: float) -> void:      # legt die gemalte Fassung ueber das Bild
 	m_malen.set_shader_parameter("staerke", smoothstep(0., 1., farbe_da)); m_malen.set_shader_parameter("sonne", himmel.get_shader_parameter("sonne")); m_malen.set_shader_parameter("hw", stimm); m_malen.set_shader_parameter("hv", stimm2)
 
 func _mischen(dt: float, laut := 1.) -> void:
+	laut *= film.leiser()
 	var a := 1. - maxf(kosmos * .75, innen_wert * .7); var v := {"nord": stimm.x * a, "ost": stimm.y * a, "sued": stimm.z * a, "west": stimm.w * a, "nordost": stimm2.x * a, "suedost": stimm2.y * a, "suedwest": stimm2.z * a, "nordwest": stimm2.w * a, "leer": leer * a, "kosmos": kosmos * (1. - innen_wert), "innen": innen_wert, "wind": clampf(spieler.tempo.length() / 70., .03, 1.) * .8}
 	for n in v: toene[n].volume_db = lerpf(toene[n].volume_db, linear_to_db(maxf(sqrt(v[n]) * .8 * laut, .0008)), 1. - exp(-dt * 3.))
 	toene.wind.pitch_scale = .8 + clampf(spieler.tempo.length() / 90., 0., .9)
@@ -603,22 +618,23 @@ func _tiere_pflegen(dt: float) -> void:
 		tier_da[w] = move_toward(tier_da[w], 1. if jetzt == w and (stimm[w] if w < 4 else stimm2[w - 4]) > .6 else 0., dt * (.28 if jetzt == w else .55)); var t = tiere[w]; t.m.set_shader_parameter("da", tier_da[w])
 		for n in t.n: n.visible = tier_da[w] > .005
 		if tier_da[w] < .005: continue
+		var uhr: float = zeit + tier_ab[w]; var mitte: Vector3 = tier_fest.get(w, tier_mitte)
 		match w:
 			0:
-				for i in t.n.size(): _bahn(t.n[i], zeit * .085 + i * .13 + .2 * sin(i * 5.), 150. + 26. * sin(i * 2.4), 78. + 17. * sin(i * 1.7 + zeit * .2), 1.5 + .5 * sin(i * 3.1))
-			1: _bahn(t.n[0], zeit * .042 - .9, 165., 92. + 7. * sin(zeit * .2), 1.35)
-			2: t.m.set_shader_parameter("mitte", tier_mitte); t.m.set_shader_parameter("bahn", zeit * .13)
+				for i in t.n.size(): _bahn(mitte, t.n[i], uhr * .085 + i * .13 + .2 * sin(i * 5.), 150. + 26. * sin(i * 2.4), 78. + 17. * sin(i * 1.7 + uhr * .2), 1.5 + .5 * sin(i * 3.1))
+			1: _bahn(mitte, t.n[0], uhr * .042 - .9, 165., 92. + 7. * sin(uhr * .2), 1.35)
+			2: t.m.set_shader_parameter("mitte", mitte); t.m.set_shader_parameter("bahn", uhr * .13)
 			3:
-				for i in t.n.size(): _bahn(t.n[i], zeit * .02 + i * 2.3 + 3.6, 210. + i * 60., 128. + i * 18. + 9. * sin(zeit * .3 + i), [46., 30.][i]); t.n[i].rotation = Vector3(.12 * sin(zeit * .21 + i), 0, .12 * cos(zeit * .17))
+				for i in t.n.size(): _bahn(mitte, t.n[i], uhr * .02 + i * 2.3 + 3.6, 210. + i * 60., 128. + i * 18. + 9. * sin(uhr * .3 + i), [46., 30.][i]); t.n[i].rotation = Vector3(.12 * sin(uhr * .21 + i), 0, .12 * cos(uhr * .17))
 			4:                                             # Kraniche ziehen im Keil
-				for i in t.n.size(): var r := float((i + 1) / 2); _bahn(t.n[i], zeit * .10 - r * .055, 135. + (r * 7.5 if i % 2 else -r * 7.5), 62. + 2.5 * sin(zeit * .5 + i * 1.3) + r * .8, 1.9)
-			5: _bahn(t.n[0], zeit * .115, 150. + 25. * sin(zeit * .13), 78. + 16. * sin(zeit * .24), 2.1)
-			6: _bahn(t.n[0], -zeit * .035 + 2.4, 150., 58. + 8. * sin(zeit * .17), 1.7, true)
+				for i in t.n.size(): var r := float((i + 1) / 2); _bahn(mitte, t.n[i], uhr * .10 - r * .055, 135. + (r * 7.5 if i % 2 else -r * 7.5), 62. + 2.5 * sin(uhr * .5 + i * 1.3) + r * .8, 1.9)
+			5: _bahn(mitte, t.n[0], uhr * .115, 150. + 25. * sin(uhr * .13), 78. + 16. * sin(uhr * .24), 2.1)
+			6: _bahn(mitte, t.n[0], -uhr * .035 + 2.4, 150., 58. + 8. * sin(uhr * .17), 1.7, true)
 			7:                                             # Narwale springen durch die Luft wie durch Wellen
-				for i in t.n.size(): var u: float = zeit * .075 + i * .11 + .16 * sin(i * 3.7); _bahn(t.n[i], u, 112. + 30. * sin(i * 2.1), 46. + 13. * sin(i * 1.9) + 15. * sin(u * 7. + i), 2.1 + .5 * sin(i * 4.1), false, .62 * cos(u * 7. + i))
+				for i in t.n.size(): var u: float = uhr * .075 + i * .11 + .16 * sin(i * 3.7); _bahn(mitte, t.n[i], u, 112. + 30. * sin(i * 2.1), 46. + 13. * sin(i * 1.9) + 15. * sin(u * 7. + i), 2.1 + .5 * sin(i * 4.1), false, .62 * cos(u * 7. + i))
 
-func _bahn(n: Node3D, u: float, r: float, y: float, s: float, zurueck := false, steig := 0.) -> void:
-	var p := tier_mitte + Vector3(cos(u) * r, y, sin(u) * r); n.transform = Transform3D(Basis.looking_at(Vector3(-sin(u), .06 * sin(u * 3.) + steig, cos(u)) * (-1. if zurueck else 1.), Vector3.UP).rotated(Vector3(-sin(u), 0, cos(u)), .1).scaled(Vector3.ONE * s), p)
+func _bahn(mitte: Vector3, n: Node3D, u: float, r: float, y: float, s: float, zurueck := false, steig := 0.) -> void:
+	var p := mitte + Vector3(cos(u) * r, y, sin(u) * r); n.transform = Transform3D(Basis.looking_at(Vector3(-sin(u), .06 * sin(u * 3.) + steig, cos(u)) * (-1. if zurueck else 1.), Vector3.UP).rotated(Vector3(-sin(u), 0, cos(u)), .1).scaled(Vector3.ONE * s), p)
 
 # Boden unter den Fuessen: Gelaende, Spiegel, fliegende Inseln
 func grund(p: Vector3) -> float:

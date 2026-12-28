@@ -30,7 +30,7 @@ for p in sorted(glob.glob('data/netze/*.netz')):
 os.makedirs('web/zwischen', exist_ok=True)
 def bild(i): z = f'web/zwischen/boden{i}.webp'; subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', f'data/boden{i}.png', '-c:v', 'libwebp', '-quality', '90', '-compression_level', '6', z], check=True); return z
 def ton(p): z = 'web/zwischen/' + os.path.basename(p)[:-4] + '.ogg'; subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', p, '-c:a', 'libvorbis', '-q:a', '4', z], check=True); return z
-with ThreadPoolExecutor(8) as ex: roh = list(ex.map(bild, range(6))) + list(ex.map(ton, sorted(glob.glob('data/klang/*.wav'))))
+with ThreadPoolExecutor(8) as ex: roh = list(ex.map(bild, range(6))) + list(ex.map(ton, sorted(glob.glob('data/klang/*.wav')))) + ['data/klang/rundflug.ogg']
 for z in roh: liste.append({'n': os.path.basename(z), 't': 'roh', 'l': dazu(open(z, 'rb').read())})
 k = json.dumps(liste, separators=(',', ':')).encode(); k += b' ' * (-len(k) % 4)
 alles = struct.pack('<I', len(k)) + k + b''.join(teile); z = gzip.compress(alles, 9, mtime=0)

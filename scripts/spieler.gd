@@ -23,7 +23,7 @@ var zeit := 0.0
 var roll := 0.0
 var kipp := Quaternion.IDENTITY     # Schraeglage aus dem Saal, richtet sich nach dem Durchgehen auf
 var heben := 0.0                   # Stufe zum Rahmen in der Landschaft
-var auto = null                    # Rundflug: {richtung, hoch, boost, gier, neig}
+var auto = null                    # Steuerung durch Pruefungen: {richtung, hoch, boost, gier, neig}
 const AUGE := 1.7
 
 func _ready() -> void:
@@ -43,11 +43,7 @@ func _ready() -> void:
 					else: var e := InputEventJoypadButton.new(); e.button_index = c; InputMap.action_add_event(n, e)
 
 func _unhandled_input(e: InputEvent) -> void:      # Menue, Fotomodus und Einstellungen: scripts/menue.gd
-	if welt.film.an:                               # im Rundflug uebernimmt jede Bewegung sofort das Steuer
-		for n in ["vor", "zur", "li", "re", "hoch", "tief", "flug", "film"]: if e.is_action_pressed(n) and (not e is InputEventJoypadMotion or absf(e.axis_value) > .5): welt.film.stopp(); welt.hud.melde(Texte.t("frei")); get_viewport().set_input_as_handled(); return
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: welt.film.stopp(); welt.hud.melde(Texte.t("frei")); welt.menue.fange()
-		elif e is InputEventMouseMotion and e.relative.length() > 3. and welt.hud.tipp_t < 0.: welt.hud.melde(Texte.t("rundtipp"), 3.)
-		return
+	if welt.film.an: return                        # Rundflug: scripts/film.gd
 	if e is InputEventMouse and e.device == InputEvent.DEVICE_ID_EMULATION: return      # Finger: scripts/finger.gd
 	if e is InputEventMouseMotion and (Einst.maus_da() or web and e.button_mask & MOUSE_BUTTON_MASK_LEFT): gier -= e.relative.x * .0021 * Einst.w.maus; neig = clampf(neig - e.relative.y * .0021 * Einst.w.maus * (-1. if Einst.w.umkehr else 1.), -1.5, 1.5)
 	if e is InputEventMouseButton and e.pressed and not Einst.maus_da(): welt.menue.fange()
@@ -63,7 +59,7 @@ func _unhandled_input(e: InputEvent) -> void:      # Menue, Fotomodus und Einste
 func stoss() -> void: ruck = 1.
 
 func _process(dt: float) -> void:
-	dt = minf(dt, .1); zeit += dt
+	dt = minf(dt, .1); zeit += dt; if welt.film.an: return
 	var ein := Input.get_vector("li", "re", "vor", "zur"); var hoch := Input.get_action_strength("hoch") - Input.get_action_strength("tief"); var schnell := 1. if Input.is_action_pressed("schnell") else 0.
 	var bl := Input.get_vector("bli", "bre", "bho", "bti"); gier -= bl.x * absf(bl.x) * dt * 3.; neig = clampf(neig - bl.y * absf(bl.y) * dt * 2.2 * (-1. if Einst.w.umkehr else 1.), -1.5, 1.5)
 	if auto != null: ein = auto.richtung; hoch = auto.hoch; schnell = auto.boost; gier = auto.gier; neig = auto.neig; if auto.flug and not fliegt: fliegt = true; am_boden = false
@@ -112,6 +108,6 @@ func _richtung(dt: float) -> void:
 	else: ladung = ladung.lerp(Vector2.ZERO, 1. - exp(-dt * .8))
 	if welt.galerie.durch.haelt(position): wahl = -1; wahl_t = 0.; return
 	var best := 0; for i in 8: if ladung.dot(welt.RICHT[i]) > ladung.dot(welt.RICHT[best]): best = i
-	var klar: bool = ladung.length() > .80 and ladung.normalized().dot(welt.RICHT[best]) > .955      # je 17 Grad, dazwischen bleibt alles, wie es ist
+	var klar: bool = ladung.length() > .80 and (ladung.normalized().dot(welt.RICHT[best]) > .955 or welt.jetzt == welt.LEER)      # je 17 Grad, dazwischen bleibt alles, wie es ist. Auf dem leeren Papier zaehlt die naechste Richtung, sonst entstuende dort beim Schraeggehen nichts
 	wahl_t = wahl_t + dt if klar and best == wahl else 0.; wahl = best if klar else -1
 	if wahl_t > .3 and best != welt.jetzt and (welt.wellen.is_empty() or welt.wellen[-1].t > 1.8): welt.rufe(best, Vector2(position.x, position.z))
