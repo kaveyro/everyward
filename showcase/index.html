@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Everyward showcase</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A walkable world that becomes a different one in every direction and paints itself while you move. Free, in the browser.">
+<meta property="og:type" content="website"><meta property="og:title" content="Everyward: this world only exists where you walk">
+<meta property="og:description" content="Eight directions, eight worlds, painted while you walk. Free, in the browser.">
+<meta property="og:url" content="https://everyward.pages.dev/showcase/"><meta property="og:image" content="https://everyward.pages.dev/showcase/teilen.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0f1240">
+<link rel="icon" href="../index.icon.png">
+<link rel="preload" as="image" href="7gemalt.webp"><link rel="preload" as="font" type="font/woff2" href="../fraunces.woff2" crossorigin>
+<style>
+@font-face{font-family:Fraunces;src:url(../fraunces.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@property --x{syntax:"<percentage>";inherits:true;initial-value:42%}
+:root{color-scheme:light;--paper:#dddeda;--ink:#22263a;--soft:#4a4f66;--night:#0f1240;--sun:#f7d865}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.55 Fraunces,Georgia,serif;overflow-x:clip}
+img,video{display:block;max-width:100%;height:auto}a{color:inherit}h1,h2,p{margin:0;text-wrap:balance}
+h1{font-size:clamp(40px,7.4vw,104px);line-height:1;font-weight:500;letter-spacing:.02em}h2{font-size:clamp(30px,4.2vw,52px);line-height:1.06;font-weight:500}
+h2+p{margin-top:14px;max-width:58ch;color:var(--soft);text-wrap:pretty}
+.band{padding:clamp(48px,7vw,104px) max(5vw,18px)}.in{max-width:1240px;margin:auto}
+.btn{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:4px;font-weight:600;text-decoration:none;background:var(--ink);color:#fff;transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}.btn.leer{background:none;box-shadow:inset 0 0 0 1.5px currentColor;color:inherit}.dunkel .btn{background:var(--sun);color:#1b1a2c}.dunkel .btn.leer{background:rgb(10 12 44/.45);color:#fff}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}.reihe{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.dunkel{background:var(--night);color:#fff}.dunkel h2+p{color:#c9cdf0}
+
+#held{position:relative;height:100svh;min-height:600px;max-height:1200px;overflow:hidden;background:var(--night);color:#fff;touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none;--x:42%}
+#held.sanft{transition:--x 1.9s cubic-bezier(.6,0,.2,1)}
+.welt,.welt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.welt .g{clip-path:inset(0 0 0 var(--x))}
+.welt.neu{animation:welle 1.5s cubic-bezier(.5,0,.3,1) both}@keyframes welle{from{clip-path:circle(0 at var(--cx) var(--cy))}to{clip-path:circle(150vmax at var(--cx) var(--cy))}}
+#held::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 38%,rgb(8 8 30/.74))}
+#griff{position:absolute;z-index:2;top:0;bottom:0;left:var(--x);width:44px;margin-left:-22px;border:0;padding:0;background:none;cursor:ew-resize}
+#griff::before{content:"";position:absolute;left:21px;top:0;bottom:0;width:2px;background:linear-gradient(#fff 45%,transparent 62%)}
+#griff span{position:absolute;left:0;top:30%;width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center;color:var(--ink)}
+.schild{position:absolute;z-index:2;top:22px;font-size:15px;font-weight:600;text-shadow:0 1px 8px #000a;pointer-events:none}.schild.l{left:max(5vw,18px)}.schild.r{right:max(5vw,18px)}
+.vorn{position:absolute;z-index:3;left:max(5vw,18px);right:max(5vw,18px);bottom:clamp(24px,5vh,56px);display:flex;justify-content:space-between;align-items:flex-end;gap:32px;pointer-events:none}.vorn a,.vorn button{pointer-events:auto}
+.vorn .t{max-width:760px}.vorn .t p{margin-top:12px;font-size:clamp(18px,1.9vw,24px);line-height:1.35;text-shadow:0 1px 12px #0008}h1{text-shadow:0 2px 24px #0006}
+.rose{flex:none;text-align:center}.rose p{min-height:3em;line-height:1.4;font-size:16px;text-shadow:0 1px 8px #000a}.rose p b{display:block;font-size:21px;font-weight:600}
+#kompass{position:relative;width:216px;height:216px;margin:10px auto 0;border-radius:50%;background:rgb(12 13 48/.55);box-shadow:inset 0 0 0 1.5px #fff9}
+#kompass button{position:absolute;width:48px;height:48px;margin:-24px;border:0;border-radius:50%;background:none;color:#fff;font:600 16px Fraunces,Georgia,serif;cursor:pointer}
+#kompass button:hover{background:#fff3}#kompass button[aria-pressed=true]{background:var(--sun);color:#1b1a2c}
+#nadel{position:absolute;left:50%;top:50%;width:0;height:0;transition:rotate .9s cubic-bezier(.3,1.5,.5,1)}#nadel::before{content:"";position:absolute;left:-9px;top:-52px;width:18px;height:104px;background:linear-gradient(var(--sun) 50%,#fff8 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+
+#film video{width:100%;margin-top:32px;aspect-ratio:16/9;background:#000;border-radius:4px}
+.mom{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 20px;margin-top:40px}.mom a{text-decoration:none}.mom video{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:4px}.mom p{margin-top:12px;color:var(--soft);text-wrap:pretty}.mom b{color:var(--ink);font-weight:600}.mom a:hover b{text-decoration:underline;text-underline-offset:4px}
+.voll{width:100%;border-radius:4px;margin-top:36px}
+.zwei{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.zwei figure{margin:0;position:relative;min-height:clamp(340px,52vw,760px)}.zwei img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.zwei figcaption{position:absolute;inset:0 0 auto;padding:36px max(2.5vw,18px) 110px;background:linear-gradient(rgb(8 8 30/.88) 35%,transparent);color:#fff}.zwei figcaption p{margin-top:10px;color:#e3e5f8;max-width:44ch}
+.neben{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:clamp(24px,5vw,72px);align-items:center}.neben img{border-radius:4px;width:100%}
+.mach{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,80px)}.mach div p+p{margin-top:14px}.mach p{text-wrap:pretty}
+footer{padding:26px max(5vw,18px);background:var(--night);color:#c9cdf0;font-size:15px;border-top:1px solid #ffffff2e}footer .in{display:flex;flex-wrap:wrap;gap:8px 26px}footer a,footer span{padding:8px 0}
+@media(max-width:900px){.mom{grid-template-columns:repeat(2,minmax(0,1fr))}.neben,.mach{grid-template-columns:minmax(0,1fr)}
+.vorn{flex-direction:column;align-items:stretch;gap:18px}.rose{display:flex;align-items:center;gap:18px;text-align:left;flex-direction:row-reverse;justify-content:flex-end}#kompass{width:168px;height:168px;margin:0;flex:none}#kompass button{width:44px;height:44px;margin:-22px;font-size:15px}#nadel{scale:.72}#griff span{top:20%}}
+@media(max-width:900px){#held::after{background:linear-gradient(transparent 22%,rgb(8 8 30/.72) 58%,rgb(8 8 30/.84))}}
+@media(max-width:600px){.mom,.zwei{grid-template-columns:minmax(0,1fr)}.zwei figure{min-height:104vw}.vorn .btn{padding:0 18px}.vorn .reihe{margin-top:18px}}
+@media(prefers-reduced-motion:reduce){*,#held.sanft{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header id="held" class="dunkel">
+<div class="welt"><img src="7roh.webp" alt="" width="1600" height="900"><img class="g" src="7gemalt.webp" alt="Narwhals and a three-master under a starry sky, painted in thick strokes" width="1600" height="900"></div>
+<button id="griff" role="slider" aria-label="How much of the picture is painted" aria-valuemin="0" aria-valuemax="100" aria-valuenow="58"><span><svg width="22" height="14" viewBox="0 0 22 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 1.5 7 6 12M16 2l4.500 5L16 12"/></svg></span></button>
+<span class="schild l">As it is built</span><span class="schild r">As you see it</span>
+<div class="vorn"><div class="t"><h1>Everyward</h1><p>This world only exists where you walk. Every direction becomes a different one, painted while you move.</p>
+<div class="reihe"><a class="btn" href="../">Play in your browser</a><a class="btn leer" href="#film">Watch the trailer</a></div></div>
+<div class="rose"><p aria-live="polite" id="wo"><b>The Dream</b>Northwest, starry night</p><div id="kompass" role="group" aria-label="Choose a direction"><i id="nadel" style="rotate:-45deg"></i></div></div></div>
+</header>
+<main>
+<section class="band" id="film"><div class="in"><h2>One minute through all of it</h2><p>You start on blank paper. Take a step, and a world unfolds from under your feet. Change direction, and the next one rolls over it. No loading screens, no cuts.</p>
+<video src="trailer.mp4" poster="poster.webp" controls playsinline preload="none" width="1280" height="720"></video></div></section>
+<section class="band" style="padding-top:0"><div class="in"><h2>Get close, and it wakes up</h2><p>Every direction has a landmark, and every landmark answers when you arrive. Here are six of the eight. Click one to stand in front of it in the game.</p>
+<div class="mom">
+<a href="../#v=2,0,0,49,12.1,-242.6,0.542,0.197,60,81,49,0,-243"><video src="sonne.mp4" poster="sonne.webp" muted loop playsinline preload="none" width="960" height="540"></video><p><b>The captured sun</b> bursts its ring and orbits itself with the pieces.</p></a>
+<a href="../#v=5,0,0,237.2,16.4,-319.9,-3.106,0.188,62,47,237,0,-320"><video src="baum.mp4" poster="baum.webp" muted loop playsinline preload="none" width="960" height="540"></video><p><b>The world tree</b> goes up in golden fire, and new leaves sprout green.</p></a>
+<a href="../#v=6,0,0,319.9,17,-242.8,1.606,0.181,62,47,320,0,-243"><video src="leviathan.mp4" poster="leviathan.webp" muted loop playsinline preload="none" width="960" height="540"></video><p><b>The leviathan</b> is only bones, until its heart starts beating.</p></a>
+<a href="../#v=1,0,0,-58.5,16.7,-378.5,-2.321,0.184,62,47,-59,0,-379"><video src="pagode.mp4" poster="pagode.webp" muted loop playsinline preload="none" width="960" height="540"></video><p><b>The pagoda</b> lifts off storey by storey and turns in the light.</p></a>
+<a href="../#v=7,0,0,242.8,16.5,-160.1,0.035,0.186,62,47,243,0,-160"><video src="schiff.mp4" poster="schiff.webp" muted loop playsinline preload="none" width="960" height="540"></video><p><b>The three-master</b> sets sail over the land. Step on deck and it takes you along.</p></a>
+<a href="../#v=3,0,0,-81.4,38.3,-275,-1.029,-0.073,60,81,-81,13,-275"><video src="horn.mp4" poster="horn.webp" muted loop playsinline preload="none" width="960" height="540"></video><p><b>The seashell palace</b> uncoils into a horn and calls.</p></a>
+</div></div></section>
+<section class="zwei dunkel"><figure><img src="planet.webp" alt="The land rolled up into a small planet in space" loading="lazy" width="1600" height="900"><figcaption><h2>Climb, and it becomes a planet</h2><p>Keep flying up and the land curls together beneath you until you can see all the way around it.</p></figcaption></figure>
+<figure><img src="innen.webp" alt="The inside of the hollow world in stained glass" loading="lazy" width="1600" height="900"><figcaption><h2>Dive, and you are inside it</h2><p>Go through the ground and the horizon closes above your head, with a sun hanging in the middle.</p></figcaption></figure></section>
+<section class="band"><div class="in"><h2>One hill, eight schools of painting</h2><p>Each direction is painted in its own school, from Romanticism to a starry night. The strokes follow the shapes, carry two colours at once and stay where they are when you walk past. Press B to see the world without them.</p>
+<img class="voll" src="schulen.webp" alt="The same hill, unpainted and in eight schools of painting" loading="lazy" width="2000" height="1341"><p style="margin-top:14px;color:var(--soft)">Row by row: unpainted, Romanticism, Impressionism, Expressionism, Art Nouveau, woodblock print, Pointillism, Baroque, starry night.</p></div></section>
+<section class="band dunkel"><div class="in neben"><div><h2>Walk into the paintings</h2><p>What you discover hangs in a gallery, 26 pictures in all. They keep moving in their frames. Step through one and you are standing in it.</p></div><img src="galerie.webp" alt="The gallery hall with paintings of the worlds" loading="lazy" width="1600" height="878"></div></section>
+<section class="band"><div class="in mach"><div><h2>Made by Claude, from nothing</h2><p>Claude, an AI model by Anthropic, was given Blender, the Godot engine and a free hand. It wrote the code and the scripts that make the land, the models, the textures and the music. A person tested it, complained and chose the direction.</p><p style="color:var(--soft)">No model, texture or sound was downloaded or bought. Only the typeface, Fraunces, is someone else's. The source is open to read.</p></div>
+<div><h2>Send someone your view</h2><p>Press K anywhere to copy a link to exactly what you are looking at: the place, the angle, the light. Whoever opens it stands where you stood and can walk on from there.</p><div class="reihe"><a class="btn" id="zufall" href="../#v=7,0,0,242.8,16.5,-160.1,0.035,0.186,62,47,243,0,-160">Open a view</a><a class="btn leer" href="https://github.com/kaveyro/everyward">Read the source</a></div></div></div></section>
+<section class="band dunkel" style="text-align:center"><h2>Which way will you go?</h2><p style="margin-inline:auto">Free, about 70 MB, best on a computer with a decent graphics card. In Firefox the page stands still for up to a minute while loading.</p><div class="reihe" style="justify-content:center"><a class="btn" href="../">Play in your browser</a><a class="btn leer" href="https://github.com/kaveyro/everyward/releases/latest">Download for Windows</a></div></section>
+</main>
+<footer><div class="in"><span>Everyward</span><a href="https://github.com/kaveyro/everyward">Source on GitHub</a><a href="https://github.com/kaveyro/everyward/releases/latest">Windows version and tour film</a><a href="../licenses.txt">Licences</a></div></footer>
+<script>{
+const W=[{"r": "North", "n": "The Silence", "s": "Romanticism", "k": "N", "l": "#v=0,0,0,0,53.6,-219,0,-0.211,66,30,0,29,-219"}, {"r": "East", "n": "The Awakening", "s": "Impressionism", "k": "E", "l": "#v=1,0,0,-58.5,16.7,-378.5,-2.321,0.184,62,47,-59,0,-379"}, {"r": "South", "n": "The Embers", "s": "Expressionism", "k": "S", "l": "#v=2,0,0,49,12.1,-242.6,0.542,0.197,60,81,49,0,-243"}, {"r": "West", "n": "The Deep", "s": "Art Nouveau", "k": "W", "l": "#v=3,0,0,-81.4,38.3,-275,-1.029,-0.073,60,81,-81,13,-275"}, {"r": "Northeast", "n": "The Thaw", "s": "Woodblock print", "k": "NE", "l": "#v=4,0,0,165.8,3,-165.8,-0.785,0.256,66,30,166,0,-166"}, {"r": "Southeast", "n": "The Afterglow", "s": "Pointillism", "k": "SE", "l": "#v=5,0,0,237.2,16.4,-319.9,-3.106,0.188,62,47,237,0,-320"}, {"r": "Southwest", "n": "The Abyss", "s": "Baroque", "k": "SW", "l": "#v=6,0,0,319.9,17,-242.8,1.606,0.181,62,47,320,0,-243"}, {"r": "Northwest", "n": "The Dream", "s": "Starry night", "k": "NW", "l": "#v=7,0,0,242.8,16.5,-160.1,0.035,0.186,62,47,243,0,-160"}], $=s=>document.querySelector(s), held=$('#held'), griff=$('#griff'), ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches; let jetzt=7, x=42, lauf=0;
+const setze=(v,sanft)=>{x=Math.max(0,Math.min(100,v));held.classList.toggle('sanft',!!sanft&&!ruhig);held.style.setProperty('--x',x+'%');griff.setAttribute('aria-valuenow',Math.round(100-x))};
+const grad=i=>[0,90,180,270,45,135,225,315][i], K=$('#kompass');
+W.forEach((w,i)=>{const b=document.createElement('button'),a=grad(i)*Math.PI/180;b.textContent=w.k;b.setAttribute('aria-label',w.r+': '+w.n);b.setAttribute('aria-pressed',i===jetzt);b.style.left=50+38*Math.sin(a)+'%';b.style.top=50-38*Math.cos(a)+'%';b.onclick=()=>geh(i);K.append(b)});
+let dreh=-45;
+const geh=async i=>{if(i===jetzt)return;jetzt=i;const n=++lauf,w=W[i];[...K.querySelectorAll('button')].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));dreh+=((grad(i)-dreh)%360+540)%360-180;$('#nadel').style.rotate=dreh+'deg';
+$('#wo').innerHTML=`<b>${w.n}</b>${w.r}, ${w.s.toLowerCase()}`;$('#zufall').href='../'+w.l;
+const d=document.createElement('div');d.className='welt neu';for(const k of ['roh','gemalt']){const m=new Image;m.src=i+k+'.webp';m.alt=k==='gemalt'?`${w.n}, painted: ${w.s}`:'';if(k==='gemalt')m.className='g';d.append(m)}
+try{await Promise.all([...d.children].map(m=>m.decode()))}catch{}if(n!==lauf)return;
+const h=held.getBoundingClientRect(),c=K.getBoundingClientRect();d.style.setProperty('--cx',c.x+c.width/2-h.x+'px');d.style.setProperty('--cy',c.y+c.height/2-h.y+'px');
+const alt=[...held.querySelectorAll('.welt')];alt.at(-1).after(d);const weg=()=>{alt.forEach(e=>e.remove());d.classList.remove('neu')};ruhig?weg():d.addEventListener('animationend',weg,{once:true})};
+let zieht=false;const an=e=>setze((e.clientX-held.getBoundingClientRect().x)/held.clientWidth*100);
+held.addEventListener('pointerdown',e=>{if(e.target.closest('a,#kompass'))return;zieht=true;held.setPointerCapture(e.pointerId);an(e)});held.addEventListener('pointermove',e=>{if(zieht)an(e)});for(const t of ['pointerup','pointercancel'])held.addEventListener(t,()=>zieht=false);
+griff.addEventListener('keydown',e=>{const s={ArrowLeft:-4,ArrowRight:4,Home:-100,End:100}[e.key];if(s){e.preventDefault();setze(x+s)}});
+if(!ruhig){setze(100);const los=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>setze(42,true)));const g=$('.welt .g');g.complete?los():g.addEventListener('load',los,{once:true})}
+// Safari spielt Videos nur von Servern mit Teilabrufen, Cloudflare Pages kann das nicht: dann ganz laden und aus dem Speicher spielen
+document.querySelectorAll('video').forEach(v=>{const url=v.getAttribute('src');v.addEventListener('error',async()=>{try{const r=await fetch(url);if(!r.ok)return;v.src=URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:'video/mp4'}));v.dataset.ganz=1;if(v.controls||!ruhig)v.play().catch(()=>{})}catch{}},{once:true})});
+const sicht=new IntersectionObserver(l=>l.forEach(({target:v,isIntersecting:da})=>da&&!ruhig?v.play().catch(()=>{}):v.pause()),{rootMargin:'80px'});document.querySelectorAll('.mom video').forEach(v=>sicht.observe(v));
+}</script>
+</body>
+</html>
