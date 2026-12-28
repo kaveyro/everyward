@@ -52,7 +52,13 @@ Mit `B` übernehmen Pinselstriche die Welt. Jede Richtung hat ihre eigene Schule
 ## Galerie
 ![Galerie](docs/gallery.jpg)
 
-`V` öffnet einen achteckigen Saal mit einer Wand je Richtung. Dort hängt jede der 26 Entdeckungen als Gemälde. Was du noch nicht gefunden hast, ist nur eine Bleistiftskizze. Nach dem Fund malt sich das Bild fertig, sobald du es ansiehst. Geh in ein fertiges Bild hinein und du stehst genau an dieser Stelle, noch ein paar Sekunden lang gemalt. Deine letzten vier Bilder aus dem Fotomodus stehen auf den Staffeleien und führen genauso zurück.
+`V` öffnet einen achteckigen Saal mit einer Wand je Richtung. Dort hängt jede der 26 Entdeckungen als Gemälde. Was du noch nicht gefunden hast, ist nur eine Bleistiftskizze. Nach dem Fund malt sich das Bild fertig, sobald du es ansiehst. Deine letzten vier Bilder aus dem Fotomodus stehen auf den Staffeleien.
+
+Fertige Gemälde leben. Geh näher heran und das Bild beginnt sich zu bewegen: Wale ziehen vorbei, Lava fließt, und die Welt dahinter ist zu hören. Geh zur Seite und du schaust hinein wie durch ein Fenster. Geh einfach weiter: Du trittst ohne Schnitt durch den Rahmen und stehst in dieser Landschaft, noch ein paar Sekunden lang gemalt.
+
+![Ein Rahmen in der Landschaft](docs/frame.jpg)
+
+Der Rahmen bleibt hinter dir im Freien stehen. Durch ihn siehst du den Saal und kannst wieder hineingehen. `Esc` in der Galerie bringt dich dorthin zurück, wo du sie betreten hast.
 
 ## Steuerung
 | Aktion | Tastatur | Controller |
@@ -82,6 +88,7 @@ Touch: Der linke Daumen geht, weiter hinausgeschoben läuft er. Rechts wischen z
 - `shaders/welt.gdshaderinc`: die Regeln der Welt. `wahrheit()` sagt, was an einem Ort gerade gilt, `biege()` krümmt die Ebene zum Planeten oder zur Hohlwelt. `scripts/welt.gd` rechnet dieselbe Höhe für den Spieler nach. Änderungen immer an beiden Stellen machen. Nummern: 0–3 Nord, Ost, Süd, West; 4–7 Nordost, Südost, Südwest, Nordwest; 8 noch ungeboren. Die Gewichte stecken in zwei Vektoren (`W`, `V`).
 - `scripts/texte.gd`: alle sichtbaren Texte auf Englisch und Deutsch.
 - `shaders/malen.gdshaderinc`: die gemalte Welt, ein Durchgang über das fertige Bild. Die Striche sitzen in einem Raster, das an der Welt hängt, deshalb bleiben sie beim Gehen liegen. `malen.gdshader` benutzt es unter Windows, `malen_web.gdshader` im Browser.
+- `scripts/durchgang.gd`: die lebenden Gemälde. Eine zweite Kamera rechnet die Welt hinter dem nächsten Bild mit; am Rahmen stehen beide Kameras am selben Ort und tauschen die Rollen. `shaders/tor.gdshader` zeigt den Saal in dem Rahmen, der in der Landschaft stehen bleibt.
 - `blender/galerie.py`: der Saal mit in Cycles gebackenem Licht, nach `data/galerie/saal.bin`. `scripts/galerie.gd`, `shaders/saal*` und `gemaelde.gdshader` zeigen ihn. `bash tests/gemaelde.sh male` malt die Bilder aus dem Spiel heraus, ihre Standpunkte stehen in `data/galerie/ansichten.json`.
 - `scripts/finger.gd`: Touch-Steuerung.
 - `scripts/menue.gd`: Menü, Atlas, Fotomodus und Vollbild, `scripts/zeile.gd` zeichnet eine Menüzeile, `scripts/einstellungen.gd` sichert Einstellungen und Entdeckungen in `user://everyward.cfg`.
@@ -99,7 +106,8 @@ Der Browser rechnet mit Godots Compatibility-Renderer. Himmel, Dunst und Farben 
 - `tests/streif.gd` nimmt zufällige Orte in allen Welten auf, `bash tests/punkte.sh` sucht darin schwarze Punkte.
 - `bash tests/browseralle.sh [Adresse]` führt alle Browsertests unsichtbar aus.
 - Kein Test berührt die echte Maus oder den Fokus: Godot-Tests laufen auf einem eigenen, unsichtbaren Desktop (`tests/abseits.ps1`), Browsertests spielen die Mauserfassung nur vor (`tests/mausattrappe.js`). `pwsh -File tests/mauswache.ps1 Programm Argumente` prüft das und bricht einen Test ab, der es doch tut.
-- `bash tests/menue.sh` bedient Menü, Atlas, Fotomodus, Rundflug, gemalte Welt und Galerie mit echten Tasten und Mausklicks und reist zu jedem Ort.
+- `bash tests/menue.sh` bedient Menü, Atlas, Fotomodus, Rundflug, gemalte Welt, Galerie und lebende Gemälde mit echten Tasten und Mausklicks und reist zu jedem Ort.
+- `bash tests/durchgang.sh w1 e0 innen` geht durch Gemälde und zurück, macht Bilder und misst, wie stark sich das Bild am Rahmen ändert.
 - `bash tests/saal.sh alles bild:0,5.2,0,4` macht ein Bild in der Galerie, `tests/ruhe.gd` misst, wie stark die Pinselstriche beim Gehen flimmern.
 - `bash tests/web.sh` stellt beide Renderer in allen acht Welten nebeneinander.
 - `bash tests/bild.sh name:wahrheit,x,hoehe,z,blick,neigung` legt ein Bild in `shots/` ab und nennt Bildzeit und Dreiecke.

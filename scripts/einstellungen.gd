@@ -25,7 +25,7 @@ static func sichere() -> void:
 	c.set_value("atlas", "funde", funde.keys()); c.set_value("galerie", "gemalt", gemalt.keys()); c.set_value("galerie", "fotos", fotos); c.save(DATEI)
 
 static func merke_foto(im: Image, a: Dictionary) -> void:      # auf 3:2 geschnitten auf die Staffelei
-	var g := im.get_size(); var b := mini(g.x, int(g.y * 1.5)); var h := mini(g.y, int(g.x / 1.5)); var k := im.get_region(Rect2i((g.x - b) / 2, (g.y - h) / 2, b, h)); k.resize(960, 640, Image.INTERPOLATE_LANCZOS)
+	var g := im.get_size(); var b := mini(g.x, int(g.y * 1.5)); var h := mini(g.y, int(g.x / 1.5)); var k := im.get_region(Rect2i((g.x - b) / 2, (g.y - h) / 2, b, h)); k.resize(960, 640, Image.INTERPOLATE_LANCZOS); a.sicht = rad_to_deg(2. * atan(tan(deg_to_rad(a.sicht) * .5) * h / g.y))
 	a.datei = "user://galerie/%d.webp" % Time.get_ticks_usec() if not merken else "user://galerie/%s.webp" % Time.get_datetime_string_from_system().replace(":", "-")
 	if merken: DirAccess.make_dir_recursive_absolute("user://galerie"); k.save_webp(a.datei, true, .85)
 	k.convert(Image.FORMAT_RGB8); k.generate_mipmaps(); foto_tex[a.datei] = ImageTexture.create_from_image(k); fotos.append(a)

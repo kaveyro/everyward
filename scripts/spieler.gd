@@ -21,6 +21,8 @@ var sprung_t := -9.0
 var ruck := 0.0
 var zeit := 0.0
 var roll := 0.0
+var kipp := Quaternion.IDENTITY     # Schraeglage aus dem Saal, richtet sich nach dem Durchgehen auf
+var heben := 0.0                   # Stufe zum Rahmen in der Landschaft
 var auto = null                    # Rundflug: {richtung, hoch, boost, gier, neig}
 const AUGE := 1.7
 
@@ -97,6 +99,7 @@ func _process(dt: float) -> void:
 	roll = lerpf(roll, clampf(-(bas.inverse() * tempo).x * .0035, -.16, .16) if fliegt else 0., 1. - exp(-dt * 3.))
 	var bw := 1. if Einst.w.bewegung or auto != null else 0.
 	kamera.position = Vector3(0, w * .055 * minf(hv / 6., 1.) * bw, 0); kamera.rotation = Vector3(neig + sin(zeit * 31.) * ruck * ruck * .006 * bw, gier, (roll + sin(zeit * 27. + 1.) * ruck * ruck * .005) * bw)
+	kipp = kipp.slerp(Quaternion.IDENTITY, 1. - exp(-dt * 2.5)); kamera.basis = kamera.basis * Basis(kipp); kamera.position.y += heben
 	kamera.fov = lerpf(kamera.fov, Einst.w.sicht + (clampf(tempo.length() * .16, 0., 19.) + ruck * 3.) * bw, 1. - exp(-dt * 4.))
 
 func _tritt(p: Vector3) -> void:
@@ -107,6 +110,7 @@ func _richtung(dt: float) -> void:
 	var v := Vector2(tempo.x, tempo.z); var s := v.length()
 	if s > 1.2: ladung = ladung.lerp(v / s, 1. - exp(-dt * (1.5 + minf(s, 40.) * .02)))
 	else: ladung = ladung.lerp(Vector2.ZERO, 1. - exp(-dt * .8))
+	if welt.galerie.durch.haelt(position): wahl = -1; wahl_t = 0.; return
 	var best := 0; for i in 8: if ladung.dot(welt.RICHT[i]) > ladung.dot(welt.RICHT[best]): best = i
 	var klar: bool = ladung.length() > .80 and ladung.normalized().dot(welt.RICHT[best]) > .955      # je 17 Grad, dazwischen bleibt alles, wie es ist
 	wahl_t = wahl_t + dt if klar and best == wahl else 0.; wahl = best if klar else -1

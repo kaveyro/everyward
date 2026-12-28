@@ -7,7 +7,7 @@ uniform float staerke = 1.;
 uniform int lagen = 2;                 // Striche je Zelle: im Browser weniger
 #define FERNE 900.
 
-struct Kamera { mat4 iv; mat4 vp; vec3 ort; float tang; float asp; vec2 eck; };      // eck: Bildecke in Blickrichtung (mit Vorzeichen, Vulkan steht auf dem Kopf)
+struct Kamera { mat4 iv; mat4 vp; vec3 ort; float tang; float asp; vec2 eck; vec2 mitte; };      // eck: Bildecke in Blickrichtung (mit Vorzeichen, Vulkan steht auf dem Kopf), mitte: Versatz bei schiefem Ausschnitt
 struct Punkt { vec3 p; vec3 d; float l; float t; bool himmel; };      // flache Lage, Blickrichtung, Entfernung entlang des Blicks, Tiefe entlang der Kameraachse
 
 vec3 aces(vec3 c) { return clamp((c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14), 0., 1.); }
@@ -25,7 +25,7 @@ vec3 entbiege(vec3 b) {                // Umkehrung von biege()
 	return vec3(spieler.x + r.x * l, s * length(vec2(H, Y)) - 1. / kruemm, spieler.z + r.y * l);
 }
 Punkt punkt(vec2 uv, float z, Kamera k) {
-	Punkt o; vec2 n = (uv * 2. - 1.) * k.eck; vec3 dv = normalize(vec3(n, -1.)); o.d = mat3(k.iv) * dv; o.himmel = z <= 0.; o.t = z;
+	Punkt o; vec2 n = (uv * 2. - 1.) * k.eck + k.mitte; vec3 dv = normalize(vec3(n, -1.)); o.d = mat3(k.iv) * dv; o.himmel = z <= 0.; o.t = z;
 	if (o.himmel) { o.l = FERNE; o.p = o.d * FERNE; } else { o.l = z / -dv.z; o.p = entbiege(k.ort + o.d * o.l); }
 	return o;
 }

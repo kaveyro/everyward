@@ -12,6 +12,6 @@ float tiefe_bei(vec2 uv) { float z = textureLod(tiefe, uv, 0.).r; return z <= 0.
 #include "malen.gdshaderinc"
 void vertex() { zt = vec2(INV_PROJECTION_MATRIX[2][3], INV_PROJECTION_MATRIX[3][3]); POSITION = vec4(VERTEX.xy, 1., 1.); }
 void fragment() {
-	Kamera k; k.iv = INV_VIEW_MATRIX; k.vp = PROJECTION_MATRIX * VIEW_MATRIX; k.ort = CAMERA_POSITION_WORLD; k.eck = vec2(INV_PROJECTION_MATRIX[0][0], INV_PROJECTION_MATRIX[1][1]); k.tang = abs(k.eck.y); k.asp = VIEWPORT_SIZE.x / VIEWPORT_SIZE.y;
+	Kamera k; k.iv = INV_VIEW_MATRIX; k.vp = PROJECTION_MATRIX * VIEW_MATRIX; k.ort = CAMERA_POSITION_WORLD; k.eck = vec2(INV_PROJECTION_MATRIX[0][0], INV_PROJECTION_MATRIX[1][1]); k.mitte = INV_PROJECTION_MATRIX[3].xy; k.tang = abs(k.eck.y); k.asp = VIEWPORT_SIZE.x / VIEWPORT_SIZE.y;
 	vec3 c = male(SCREEN_UV, FRAGCOORD.xy, VIEWPORT_SIZE, k, sonne, hw, hv); ALBEDO = c * c;
 }

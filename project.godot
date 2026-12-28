@@ -26,6 +26,9 @@ environment/ssao/quality=2
 reflections/sky_reflections/roughness_layers=7
 
 [shader_globals]
+tor_p={"type": "vec4","value": Vector4(0,0,0,0)}
+tor_n={"type": "vec4","value": Vector4(0,0,0,0)}
+tor_m={"type": "vec4","value": Vector4(0,0,0,0)}
 w0={"type": "vec4","value": Vector4(0,0,-1e6,8)}
 w1={"type": "vec4","value": Vector4(0,0,-1e6,8)}
 w2={"type": "vec4","value": Vector4(0,0,-1e6,8)}

@@ -1,5 +1,16 @@
 uniform sampler2D rausch : repeat_enable, filter_linear_mipmap;
 const vec3 WANDFARBE[9] = vec3[](vec3(.115, .175, .235), vec3(.36, .19, .20), vec3(.24, .045, .035), vec3(.035, .155, .165), vec3(.20, .27, .22), vec3(.40, .235, .075), vec3(.085, .05, .075), vec3(.055, .075, .21), vec3(.3));      // wie WF in blender/galerie.py
+global uniform vec4 tor_p; global uniform vec4 tor_n; global uniform vec4 tor_m;      // Rahmen, der in der Welt steht (scripts/durchgang.gd): Mitte und Blick (0 Saal, 1 von hinten hinein, 2 von vorn), Richtung und Form, halbe Masse und Rahmenbreite
+vec2 am_tor(vec3 x) { vec3 n = tor_n.xyz, o = tor_n.w < .5 ? normalize(vec3(0., 1., 0.) - n * n.y) : vec3(0., 0., -1.), d = x - tor_p.xyz; return vec2(dot(d, cross(o, n)), dot(d, o)); }
+bool im_tor(vec2 q, float rand) { return tor_n.w < .5 ? all(lessThan(abs(q), tor_m.xy + rand)) : length(q) < tor_m.y + rand; }
+bool am_rahmen(vec3 x, bool holz) {      // die Staffelei gibt von hinten den Blick frei
+	vec2 q = am_tor(x); return holz && abs(dot(x - tor_p.xyz, tor_n.xyz)) < .4 && im_tor(q, tor_m.z) && !(tor_p.w < 1.5 && tor_m.z < .1 && im_tor(q, -.02));
+}
+bool weg(vec3 x, vec3 ka, bool holz) {      // was man durch den Rahmen nicht sieht
+	if (tor_p.w < .5) return false;
+	float z = dot(x - tor_p.xyz, tor_n.xyz), zk = dot(ka - tor_p.xyz, tor_n.xyz); if (am_rahmen(x, holz)) return false;
+	return tor_p.w > 1.5 || z < .03 || !im_tor(am_tor(mix(ka, x, -zk / (z - zk))), 0.);
+}
 varying vec3 ort; varying vec3 nor; varying vec3 licht_; varying vec2 stoff;      // Stoff, Welt
 const float HELL = 2.3;
 vec3 heraus(vec3 c, bool srgb) { c = clamp((c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14), 0., 1.); return srgb ? mix(1.055 * pow(c, vec3(1. / 2.4)) - .055, c * 12.92, lessThan(c, vec3(.0031308))) : c; }

@@ -1,5 +1,5 @@
 extends SceneTree
-# Bedient Menue, Atlas, Fotomodus und Rundflug mit echten Tastenereignissen, Bilder in shots/. Teile: menue, reisen. bash tests/menue.sh
+# Bedient Menue, Atlas, Fotomodus und Rundflug mit echten Tastenereignissen, Bilder in shots/. Teile: menue, reisen, malen, durch. bash tests/menue.sh
 var w; var s; var m; var fehler := 0
 func pruef(n: String, ok: bool, zus := "") -> void: print("ok     " if ok else "FEHLER ", n, "  ", zus); if not ok: fehler += 1
 func warte(t: float) -> void: await create_timer(t, true, false, true).timeout
@@ -14,6 +14,7 @@ func _initialize() -> void: lauf()
 func lauf() -> void:
 	w = load("res://welt.tscn").instantiate(); root.add_child(w); await process_frame; s = w.spieler; m = w.menue; await warte(.5)
 	if "reisen" in OS.get_cmdline_user_args(): await reisen()
+	elif "durch" in OS.get_cmdline_user_args(): await durch()
 	elif "malen" in OS.get_cmdline_user_args(): await malen()
 	else: await menue()
 	print("FEHLER: %d" % fehler if fehler else "Alles in Ordnung"); quit(fehler)
@@ -59,8 +60,21 @@ func malen() -> void:                              # gemalte Welt und Galerie
 	pruef("Waende halten", Vector2(g.ort.x, g.ort.z).length() < 13.)
 	g.tempo = Vector2.ZERO; g.ort = Vector3(7.4, 1.7, 7.4); g.ort = Vector3(6., 1.7, 6.); g.gier = -atan2(1, -1); g.neig = .07; await warte(1.2); pruef("Neues Bild malt sich", g.blick != null and g.blick.k == "w5" and g.blick.gemalt > .1 and g.blick.gemalt < 1., "%s" % (g.blick.gemalt if g.blick else "nichts")); await foto("ma_malt"); await warte(2.8); pruef("  und ist fertig", g.blick.gemalt == 1. and E.gemalt.has("w5"))
 	g.ort = Vector3(0, 1.7, 9.); g.gier = PI; g.neig = .07; await warte(.4); pruef("Unentdecktes bleibt Vorzeichnung", g.blick != null and g.blick.k == "w2" and not g.blick.da); await foto("ma_leer"); await taste(KEY_ENTER); await warte(.2); pruef("  und laesst niemanden hinein", g.hinein == null and g.an)
-	g.ort = Vector3(6., 1.7, 6.); g.gier = -atan2(1, -1); await warte(.3); await taste(KEY_ENTER); await warte(.7); await foto("ma_gang"); for i in 40: if g.an: await warte(.05)
+	g.ort = Vector3(6., 1.7, 6.); g.gier = -atan2(1, -1); await warte(.3); var D = g.durch; await warte(1.2); pruef("Bild lebt", D.bild == g.blick and D.da == 1. and w.jetzt == 5 and paused, "%s" % D.da); var zt: float = w.zeit; await warte(.3); pruef("  und bewegt sich", w.zeit > zt + .1); await taste(KEY_ENTER); await warte(.7); await foto("ma_gang"); for i in 40: if g.an: await warte(.05)
 	await warte(.1); await foto("ma_da1"); var A = g.ansichten.w5; pruef("Hinein ins Bild", not g.an and w.jetzt == 5 and s.position.distance_to(Vector3(A.p[0], A.p[1], A.p[2])) < 4. and absf(wrapf(s.gier - A.gier, -PI, PI)) < .01, "%s" % s.position); pruef("  Welt ist noch gemalt", w.farbe_da == 1. and w.leinwand.visible); await warte(1.6); await foto("ma_da2"); await warte(5.); pruef("  Farbe verfliegt", w.farbe_da == 0. and not w.leinwand.visible); await foto("ma_da3")
-	for z in [["innen", 0., -1.2], ["oben", 0., 1.4]]: await taste(KEY_V); await warte(.5); g.ort = Vector3(0, 1.7, 1.2 if z[0] == "innen" else 0.); g.gier = 0.; g.neig = z[2]; await warte(.3); pruef("Blick auf " + z[0], g.blick != null and g.blick.k == z[0]); await taste(KEY_ENTER); await warte(1.8); await foto("ma_" + z[0]); pruef("  hinein", not g.an and (w.innen if z[0] == "innen" else w.kosmos > .8)); await warte(.5)
-	await taste(KEY_V); await warte(.5); var st: Dictionary = g.bilder.filter(func(b): return b.k == "e0")[0]; g.ort = st.p + st.n * 2.2; g.ort.y = 1.7; g.gier = atan2(st.n.x, st.n.z); g.neig = -.12; await warte(.4); pruef("Eigenes Foto haengt", g.blick != null and g.blick.k == "e0" and g.blick.da); await foto("ma_foto"); await klick(Vector2(900, 500)); await warte(1.9); pruef("  hinein ins eigene Foto", not g.an and s.position.distance_to(Vector3(fp[0], fp[1], fp[2])) < 6., "%.1f m" % s.position.distance_to(Vector3(fp[0], fp[1], fp[2])))
+	for z in [["innen", 0., -1.2], ["oben", 0., 1.4]]:
+		await taste(KEY_V); await warte(.5); g.ort = Vector3(0, 1.7, 1.2 if z[0] == "innen" else 0.); g.gier = 0.; g.neig = z[2]; await warte(.3); pruef("Blick auf " + z[0], g.blick != null and g.blick.k == z[0]); await taste(KEY_ENTER)
+		for i in 80: if g.an: await warte(.05)
+		await warte(.2); await foto("ma_" + z[0]); pruef("  hinein", not g.an and (w.innen if z[0] == "innen" else w.kosmos > .8)); await warte(.5)
+	await taste(KEY_V); await warte(.5); var st: Dictionary = g.bilder.filter(func(b): return b.k == "e0")[0]; g.ort = st.p + st.n * 2.2; g.ort.y = 1.7; g.gier = atan2(st.n.x, st.n.z); g.neig = -.12; await warte(.4); pruef("Eigenes Foto haengt", g.blick != null and g.blick.k == "e0" and g.blick.da); await foto("ma_foto"); await klick(Vector2(900, 500))
+	for i in 80: if g.an: await warte(.05)
+	await warte(.2); pruef("  hinein ins eigene Foto", not g.an and s.position.distance_to(Vector3(fp[0], fp[1], fp[2])) < 6., "%.1f m" % s.position.distance_to(Vector3(fp[0], fp[1], fp[2])))
 	for k in [JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_LEFT]: var x := InputEventJoypadButton.new(); x.button_index = k; x.pressed = true; Input.parse_input_event(x); await warte(.3); x = x.duplicate(); x.pressed = false; Input.parse_input_event(x); await warte(.1); pruef("Controller " + ("malt" if k == JOY_BUTTON_DPAD_RIGHT else "oeffnet die Galerie"), w.malstil == 0 if k == JOY_BUTTON_DPAD_RIGHT else g.an)
+func durch() -> void:                              # lebende Gemaelde: hinein, der Rahmen in der Landschaft, zu Fuss zurueck
+	var E = m.Einst; var g = w.galerie; var D = g.durch; E.funde = {"w5": true}; E.gemalt = {"w5": true}; w.versetze(1); await warte(.6); await taste(KEY_V); await warte(.6); g.ort = Vector3(6., 1.7, 6.); g.gier = -atan2(1, -1); g.neig = 0.; await warte(1.); await taste(KEY_ENTER)
+	for i in 80: if g.an: await warte(.05)
+	await warte(.3)
+	pruef("Rahmen steht in der Landschaft", D.tor != null and D.kasten.visible == (D.g.sv.render_target_update_mode == SubViewport.UPDATE_ALWAYS)); var F: Transform3D = D.tor.fenster; var hin: Vector3 = -F.basis.z; s.position = F * Vector3(0, 0, -2.5); s.position.y = maxf(s.position.y - 1., w.hoehe(Vector2(s.position.x, s.position.z)) + 1.7); s.fliegt = false; s.tempo = Vector3.ZERO; s.gier = atan2(hin.x, hin.z); s.neig = 0.; await warte(.4); await foto("ma_tor"); await taste(KEY_W, 1.6); await warte(.2)
+	pruef("Zu Fuss zurueck in den Saal", g.an and paused and D.tor == null and g.ort.distance_to(D.g.bilder.filter(func(b): return b.k == "w5")[0].p) < 6., "%s" % g.ort); await foto("ma_zurueck"); await taste(KEY_ESCAPE); await warte(.4); pruef("  Esc bleibt in dieser Welt", not g.an and not paused and w.jetzt == 5 and s.position.distance_to(F.origin) < 5., "%.1f m" % s.position.distance_to(F.origin))
+	w.versetze(1); await warte(1.); var alt := [s.position, w.jetzt]; await taste(KEY_V); await warte(.5); var B: Dictionary = g.bilder.filter(func(b): return b.k == "w5")[0]; g.ort = B.p + B.n * 1.2; g.ort.y = 1.7; g.gier = atan2(B.n.x, B.n.z); g.neig = 0.; g.tempo = Vector2.ZERO; await warte(1.6); pruef("Anderes Bild lebt, die Welt wartet", D.bereit(B) and w.jetzt == 5); await taste(KEY_ESCAPE); await warte(.5); pruef("  Esc bringt an den alten Ort", w.jetzt == alt[1] and s.position.distance_to(alt[0]) < 3. and D.tor == null, "%.1f m" % s.position.distance_to(alt[0])); await foto("ma_heim")
+	await taste(KEY_V); await warte(.5); g.ort = B.p + B.n * 1.2; g.ort.y = 1.7; g.gier = atan2(B.n.x, B.n.z); g.neig = 0.; await warte(1.6); await taste(KEY_W, 1.); await warte(.2); pruef("Zu Fuss durch den Rahmen", not g.an and not paused and D.tor != null and w.jetzt == 5); w.versetze(2); await warte(.3); pruef("  Reise nimmt den Rahmen mit", D.tor == null)

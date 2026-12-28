@@ -81,7 +81,9 @@ var farbe_da := 0.0                # wie weit die Farbe schon aufgetragen ist
 var m_malen: ShaderMaterial
 var nachhall := 0.0                # nach dem Schritt in ein Gemaelde bleibt die Welt noch so lange gemalt
 var galerie: CanvasLayer
-var nachhall_aus := 0.0
+var gast := -1                     # Stil des Gemaeldes, aus dem man gerade kommt
+var stil_da := -1                  # der Stil, der gerade zu sehen ist
+var biege_ort := Vector3.ZERO      # Mitte der Kruemmung, wie die Shader sie kennen
 var leinwand: MeshInstance3D
 var ausgabe: MeshInstance3D
 var daten := "/daten/" if OS.has_feature("web") else "res://data/"      # im Browser legt web/quelle/start.js die Dateien dort ab
@@ -137,6 +139,7 @@ func _ready() -> void:
 	for x in a:
 		if x.begins_with("stil="): malstil = clampi(int(x.substr(5)), -1, 10)
 		if x == "galerie": galerie.oeffne.call_deferred()
+		if x == "gang": galerie.probe.call_deferred()
 		if x == "film": film.start()
 		elif x.begins_with("ab="): film.ab(int(x.substr(3)))
 		elif x.begins_with("bis="): film.bis = int(x.substr(4))
@@ -181,7 +184,7 @@ func rufe(w: int, p: Vector2) -> void:
 	himmel.set_shader_parameter("wohin", Vector3(RICHT[w].x, .12, RICHT[w].y).normalized())
 	toene.welle.pitch_scale = [1.12, 1.0, .75, .84, 1.2, .92, .66, 1.05][w]; toene.welle.play(); spieler.stoss(); hud.neue_wahrheit(w); blitz = 1.
 
-func setze_malstil(n: int) -> void: malstil = posmod(n + 1, 12) - 1; Einst.w.malen = malstil; nachhall = 0.; nachhall_aus = 0.; Einst.sichere()
+func setze_malstil(n: int) -> void: malstil = posmod(n + 1, 12) - 1; Einst.w.malen = malstil; nachhall = 0.; stil_da = malstil; Einst.sichere()
 func malstil_name() -> String: return Texte.t("aus") if malstil < 0 else Texte.t("stile")[malstil]
 
 func setze_stufe(n: int) -> void:
@@ -233,6 +236,7 @@ func _fund(k: String) -> void:
 	if n == Einst.ALLE: hud.ansage(Texte.t("name"), Texte.t("fertig"), Color(1, 1, 1), "", 9.)
 
 func versetze(z: int) -> void:                     # 0-7 zum Bauwerk dieser Welt, 8 hinauf, 9 hinein. Die Welt entfaltet sich dann vom Ankunftsort aus.
+	if galerie.durch.tor != null: galerie.durch.tor_weg()
 	var s := spieler; film.stopp(); innen = false; s.tempo = Vector3.ZERO; s.ladung = Vector2.ZERO; s.wahl = -1; s.wahl_t = 0.; s.tauch = 0.; s.ausbruch = 0.; s.gleissen = 0.; s.roll = 0.
 	if z >= 8:
 		if jetzt == LEER: rufe(1, Vector2(s.position.x, s.position.z))
@@ -253,7 +257,26 @@ func stell_dich(a: Dictionary) -> void:             # genau die Ansicht eines Ge
 	s.fliegt = innen or s.position.y > hoehe(Vector2(s.position.x, s.position.z)) + 3.5; s.am_boden = not s.fliegt; k_ist = krumm_ziel(); innen_wert = clampf(-k_ist * R_PLANET, 0., 1.); kosmos = innen_wert * .85 if innen else smoothstep(170., 520., s.position.y)
 	for k in 8: tier_da[k] = 1. if k == i else 0.
 
+const LAGE := ["grundw", "jetzt", "innen", "stimm", "stimm2", "leer", "h_alt", "h_neu", "h_alt2", "h_neu2", "h_lauf", "kosmos", "innen_wert", "k_ist", "zeit", "tier_mitte", "drift", "farbe_da", "stil_da", "gast", "nachhall"]
+const LAGE_S := ["position", "gier", "neig", "tempo", "fliegt", "am_boden", "ladung", "wahl", "wahl_t", "tauch", "ausbruch", "gleissen", "roll"]
+func lage() -> Dictionary:                         # alles, was man braucht, um hierher zurueckzukommen
+	var d := {"wellen": wellen.duplicate(true), "tier_da": tier_da.duplicate(), "fov": spieler.kamera.fov, "kam": spieler.kamera.transform}
+	for n in LAGE: d[n] = get(n)
+	for n in LAGE_S: d["s_" + n] = spieler.get(n)
+	return d
+func stelle_lage(d: Dictionary) -> void:
+	wellen = d.wellen.duplicate(true); for i in 8: tier_da[i] = d.tier_da[i]
+	for n in LAGE: set(n, d[n])
+	for n in LAGE_S: spieler.set(n, d["s_" + n])
+	spieler.kamera.fov = d.fov; spieler.kamera.transform = d.kam
+
+func biege(t: Transform3D) -> Transform3D:         # wie biege() und drehe() in shaders/welt.gdshaderinc, fuer etwas Starres
+	var v := t.origin; var d := Vector2(v.x - biege_ort.x, v.z - biege_ort.z); var l := d.length(); if l < .001 or absf(k_ist) < 1e-7: return t
+	var r := d / l; var a := clampf(l * k_ist, -PI, PI); var h := v.y * sin(a) + sin(a) / k_ist; var s := sin(a * .5)
+	return Transform3D(Basis(Vector3(r.y, 0, -r.x), a) * t.basis, Vector3(biege_ort.x + r.x * h, v.y * cos(a) - 2. * s * s / k_ist, biege_ort.z + r.y * h))
+
 func beginne_neu() -> void:                        # leeres Papier, die Entdeckungen bleiben
+	if galerie.durch.tor != null: galerie.durch.tor_weg()
 	film.stopp(); wellen = []; grundw = LEER; jetzt = LEER; innen = false; stimm = Vector4.ZERO; stimm2 = Vector4.ZERO; h_alt = Vector4.ZERO; h_neu = Vector4.ZERO; h_alt2 = Vector4.ZERO; h_neu2 = Vector4.ZERO; h_lauf = 1.; kosmos = 0.; for i in 8: tier_da[i] = 0.
 	var s := spieler; s.position = Vector3(0, hoehe(Vector2.ZERO) + s.AUGE, 0); s.tempo = Vector3.ZERO; s.ladung = Vector2.ZERO; s.wahl = -1; s.wahl_t = 0.; s.gier = 0.; s.neig = .03; s.fliegt = false; s.am_boden = true; s.ausbruch = 0.; s.gleissen = 0.; k_ist = krumm_ziel(); hud.gesehen = {}
 	hud.ansage(Texte.t("name"), Texte.t("motto"), Color(.24, .26, .32), Texte.t("los"), 8.)
@@ -271,10 +294,13 @@ func _process(dt: float) -> void:
 	k_ist = lerpf(k_ist, z, 1. - exp(-dt * (1.15 if absf(d) > .0008 else 2.2))); innen_wert = clampf(-k_ist * R_PLANET, 0., 1.)
 	var y: float = spieler.position.y; var kz := 0. if innen else smoothstep(170., 520., y); kosmos = lerpf(kosmos, maxf(kz, innen_wert * .85), 1. - exp(-dt * 2.))
 	stimm = stimm.lerp(_eins(jetzt), 1. - exp(-dt * .9)); stimm2 = stimm2.lerp(_eins(jetzt - 4), 1. - exp(-dt * .9)); leer = 1. - stimm.dot(Vector4.ONE) - stimm2.dot(Vector4.ONE); blitz = maxf(blitz - dt * .8, 0.)
-	h_lauf = minf(h_lauf + dt / 5.5, 1.)
+	h_lauf = minf(h_lauf + dt / 5.5, 1.); lebe(dt); _mischen(dt); _entdecken()
+
+func lebe(dt: float) -> void:                       # alles, was sich bewegt, auch hinter einem Gemaelde
 	drift += (Vector3(1.6, -1.7, .7) * stimm.x + Vector3(1.9, -.9, 1.1) * stimm.y + Vector3(.7, 2.1, .3) * stimm.z + Vector3(.15, .16, .1) * stimm.w
 		+ Vector3(.9, -.75, .5) * stimm2.x + Vector3(2.3, -.8, 1.3) * stimm2.y + Vector3(.12, -.4, .1) * stimm2.z + Vector3(.08, .25, .06) * stimm2.w) * dt
-	_global(); _stimmung(dt); _malen(dt); _kacheln_pflegen(); _tiere_pflegen(dt); _mischen(dt); _entdecken()
+	if galerie.an: zeit += dt
+	_global(); _stimmung(dt); _malen(dt); _kacheln_pflegen(); _tiere_pflegen(dt)
 
 func _global() -> void:
 	var RS := RenderingServer
@@ -282,7 +308,7 @@ func _global() -> void:
 		var v := Vector4(0, 0, -1e6, LEER)
 		if i < wellen.size(): var q = wellen[i]; v = Vector4(q.p.x, q.p.y, q.r, q.w)
 		RS.global_shader_parameter_set("w%d" % i, v)
-	RS.global_shader_parameter_set("w_basis", float(grundw)); RS.global_shader_parameter_set("spieler", spieler.position)
+	RS.global_shader_parameter_set("w_basis", float(grundw)); RS.global_shader_parameter_set("spieler", spieler.position); biege_ort = spieler.position
 	RS.global_shader_parameter_set("kruemm", k_ist); RS.global_shader_parameter_set("stimm", stimm); RS.global_shader_parameter_set("stimm2", stimm2)
 	RS.global_shader_parameter_set("kosmos", kosmos); RS.global_shader_parameter_set("innen", innen_wert)
 	m_flocken.set_shader_parameter("drift", drift)
@@ -317,7 +343,10 @@ func _stimmung(_dt: float) -> void:
 	env.glow_intensity = (le + blitz * .15) * (4. if einfach else 1.); env.tonemap_exposure = 1. + blitz * blitz * .12 + spieler.gleissen * 6.
 
 func _malen(dt: float) -> void:      # legt die gemalte Fassung ueber das Bild
-	nachhall = maxf(nachhall - dt, 0.); farbe_da = move_toward(farbe_da, 1. if malstil >= 0 or nachhall > 0. else 0., dt * (1.6 if malstil >= 0 or nachhall_aus <= 0. else .45)); nachhall_aus = 1. if nachhall > 0. else nachhall_aus if farbe_da > 0. and malstil < 0 else 0.; var an := farbe_da > 0.
+	nachhall = maxf(nachhall - dt, 0.); var will := gast if nachhall > 0. else malstil; if farbe_da <= 0. and will >= 0: stil_da = will
+	if will >= 0 and nachhall > 0.: stil_da = will
+	farbe_da = move_toward(farbe_da, 1. if will >= 0 and stil_da == will else 0., dt * (1.6 if malstil >= 0 else .45 if will < 0 and gast >= 0 else 1.6)); if farbe_da <= 0. and nachhall <= 0.: gast = -1
+	var an := farbe_da > 0.
 	if an and leinwand == null:
 		m_malen = ShaderMaterial.new(); m_malen.shader = load("res://shaders/malen_web.gdshader" if einfach else "res://shaders/malen.gdshader"); m_malen.render_priority = -127; m_malen.set_shader_parameter("lagen", 1 if einfach and stufe == 0 else 2); var q := QuadMesh.new(); q.size = Vector2(2, 2); q.material = m_malen
 		if einfach: q.subdivide_width = 47; q.subdivide_depth = 26
@@ -326,12 +355,12 @@ func _malen(dt: float) -> void:      # legt die gemalte Fassung ueber das Bild
 	if leinwand == null: return
 	leinwand.visible = an; if einfach: ausgabe.visible = not an
 	if not an: return
-	if malstil >= 0 or nachhall > 0.: m_malen.set_shader_parameter("stil", maxi(malstil, 0))
+	m_malen.set_shader_parameter("stil", maxi(stil_da, 0))
 	m_malen.set_shader_parameter("staerke", smoothstep(0., 1., farbe_da)); m_malen.set_shader_parameter("sonne", himmel.get_shader_parameter("sonne")); m_malen.set_shader_parameter("hw", stimm); m_malen.set_shader_parameter("hv", stimm2)
 
-func _mischen(dt: float) -> void:
+func _mischen(dt: float, laut := 1.) -> void:
 	var a := 1. - maxf(kosmos * .75, innen_wert * .7); var v := {"nord": stimm.x * a, "ost": stimm.y * a, "sued": stimm.z * a, "west": stimm.w * a, "nordost": stimm2.x * a, "suedost": stimm2.y * a, "suedwest": stimm2.z * a, "nordwest": stimm2.w * a, "leer": leer * a, "kosmos": kosmos * (1. - innen_wert), "innen": innen_wert, "wind": clampf(spieler.tempo.length() / 70., .03, 1.) * .8}
-	for n in v: toene[n].volume_db = lerpf(toene[n].volume_db, linear_to_db(maxf(sqrt(v[n]) * .8, .0008)), 1. - exp(-dt * 3.))
+	for n in v: toene[n].volume_db = lerpf(toene[n].volume_db, linear_to_db(maxf(sqrt(v[n]) * .8 * laut, .0008)), 1. - exp(-dt * 3.))
 	toene.wind.pitch_scale = .8 + clampf(spieler.tempo.length() / 90., 0., .9)
 
 # ------------------------------------------------------------------ Aufbau
