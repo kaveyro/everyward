@@ -68,11 +68,13 @@ ring(r1, float(yy[-1]), [(.30, .02), (.26, -.10), (.16, -.16), (.06, -.14), (.02
 DECKENBILD = {"k": "oben", "y": float(yy[-1]) - .01, "r": r1 - .08}; BODENBILD = {"k": "innen", "y": .004, "r": RM - .08}
 STAFF = []
 for j in range(4):                      # Staffeleien fuer eigene Bilder, dazwischen Baenke
-    wi = math.pi / 8 + j * math.pi / 2; o = np.array([math.cos(wi) * 7.4, 0, math.sin(wi) * 7.4]); R = dreh(-wi - math.pi / 2); kipp = .14; K = np.array([[1, 0, 0], [0, math.cos(kipp), math.sin(kipp)], [0, -math.sin(kipp), math.cos(kipp)]]).T      # Bild lehnt nach hinten
+    wi = math.pi / 8 + j * math.pi / 2; o = np.array([math.cos(wi) * 7.4, 0, math.sin(wi) * 7.4]); R = dreh(-wi - math.pi / 2); kipp = -.14; K = np.array([[1, 0, 0], [0, math.cos(kipp), math.sin(kipp)], [0, -math.sin(kipp), math.cos(kipp)]]).T      # Bild lehnt nach hinten
     M = np.column_stack([R @ K, o + R @ np.array([0, 0, 0])])
     for x0, x1 in ((-.62, -.05), (.62, .05)):
         Z = np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1.]]); a = math.atan2(x1 - x0, 2.35); B = np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1]]); kasten(np.column_stack([R @ K @ B, o + R @ K @ np.array([x0, 0, 0])]), (-.03, 0, -.025), (.03, 2.42, .02), HOLZ)
-    b = np.array([[1, 0, 0], [0, math.cos(-.34), math.sin(-.34)], [0, -math.sin(-.34), math.cos(-.34)]]).T; kasten(np.column_stack([R @ b, o + R @ np.array([0, 0, -1.06])]), (-.03, 0, -.02), (.03, 2.22, .02), HOLZ)
+    b = np.array([[1, 0, 0], [0, math.cos(.34), math.sin(.34)], [0, -math.sin(.34), math.cos(.34)]]).T; kasten(np.column_stack([R @ b, o + R @ np.array([0, 0, -1.08])]), (-.03, 0, -.02), (.03, 2.20, .02), HOLZ)      # Stuetze: Fuss hinten, Spitze am Kopf der Vorderbeine
+    kasten(M, (-.115, 2.06, -.075), (.115, 2.17, .035), HOLZ); kasten(M, (-.135, 2.105, -.03), (.135, 2.125, -.01), GOLD, .1)      # Kopfstueck mit Bolzen
+    kasten(np.column_stack([R, o]), (-.012, .47, -.90), (.012, .49, -.05), GOLD, .1)      # Kette gegen das Wegrutschen
     kasten(M, (-.70, .80, -.03), (.70, .86, .11), HOLZ); kasten(M, (-.42, .42, -.02), (.42, .47, .02), HOLZ); kasten(M, (-.10, 1.90, -.01), (.10, 2.0, .09), HOLZ)
     kasten(M, (-.765, .862, .022), (.765, 1.882, .050), LEDER + 1); p = M[:, :3] @ np.array([0, 1.372, .0515]) + M[:, 3]; STAFF.append({"k": f"e{j}", "p": p.tolist(), "n": (M[:, :3] @ np.array([0, 0, 1.])).tolist(), "b": 1.5, "h": 1.0})
     wi += math.pi / 4; o = np.array([math.cos(wi) * 6.6, 0, math.sin(wi) * 6.6]); M = np.column_stack([dreh(-wi - math.pi / 2), o])

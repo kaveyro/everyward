@@ -1,28 +1,53 @@
-# EVERYWARD
+<div align="center">
 
-English · [Deutsch](README.de.md)
+<a href="https://kaveyro.github.io/everyward/"><img src="docs/hero.webp" width="100%" alt="Flying through the painted worlds of Everyward"></a>
+
+# EVERYWARD
 
 *The world becomes where you go.*
 
-### [▶ Play in your browser](https://kaveyro.github.io/everyward/)
+### [▶ Play in your browser](https://kaveyro.github.io/everyward/) &nbsp;·&nbsp; [⬇ Windows, full graphics](https://github.com/kaveyro/everyward/releases/latest) &nbsp;·&nbsp; [🎬 Watch the film](https://github.com/kaveyro/everyward/releases/latest)
 
-[![Everyward](docs/title.jpg)](https://kaveyro.github.io/everyward/)
+English · [Deutsch](README.de.md)
 
-A walkable fantasy world. It begins as blank paper. Your movement brings it into being, and each of the eight compass directions is a different truth of the same place.
+</div>
+
+You stand on blank paper. Take a step, and a world unfolds around you. **Which one depends on the direction you walk.** North is ice and northern lights, south is lava under an eclipse, west is a sea floor without a sea. Keep climbing and the land curls up into a small planet. Go inside and the horizon closes above your head.
+
+Every world is painted while you walk through it, stroke by stroke, each in its own school of art. What you discover hangs in a gallery, and you can walk into the paintings.
+
+- **Eight worlds in one place**, plus the little planet and the hollow world. No loading screens between them, no cuts.
+- **Ten styles of painting**, from Romanticism to stained glass, with strokes that stay where they are when you move.
+- **Living paintings.** Step through the frame and you are standing in the landscape.
+- **A guided tour** of four and a half minutes in a single take, with its own score.
+- **Everything made by scripts.** Terrain, models, textures, music: no third-party assets except the typeface.
+
+## Ten schools of painting
+| | | |
+|---|---|---|
+| ![Romanticism](data/galerie/w0.webp) | ![Impressionism](data/galerie/b1.webp) | ![Expressionism](data/galerie/w2.webp) |
+| ![Art Nouveau](data/galerie/w3.webp) | ![Woodblock print](data/galerie/w4.webp) | ![Pointillism](data/galerie/w5.webp) |
+| ![Baroque](data/galerie/w6.webp) | ![Starry night](data/galerie/b7.webp) | ![Mosaic](data/galerie/oben.webp) |
+
+Every direction has its own school: Romanticism in the north, then Impressionism (east), Expressionism (south), Art Nouveau (west), woodblock print (northeast), Pointillism (southeast), Baroque (southwest) and a starry night (northwest). From above the planet is a mosaic, the hollow world is stained glass.
+
+The brush follows the shapes it paints, picks up two colours at once and leaves ridges that catch the light. This is the same hill, first without paint, then in eight schools:
+
+![One hill, unpainted and in eight schools of painting](docs/schools.jpg)
+
+`B` switches the paint off and on again, also in photo mode. In the settings you can keep one style everywhere; `B` remembers it.
+
+<details>
+<summary><b>The worlds without paint</b></summary>
 
 | | | |
 |---|---|---|
 | ![North](docs/north.jpg) | ![East](docs/east.jpg) | ![South](docs/south.jpg) |
 | ![Northeast](docs/northeast.jpg) | ![Southeast](docs/southeast.jpg) | ![Southwest](docs/southwest.jpg) |
 | ![Northwest](docs/northwest.jpg) | ![West](docs/west.jpg) | ![Planet](docs/planet.jpg) |
-| ![Inside](docs/inside.jpg) | | |
+| ![Inside](docs/inside.jpg) |   |   |
 
-## Getting started
-- **Browser:** [kaveyro.github.io/everyward](https://kaveyro.github.io/everyward/), 69 MB, best with a keyboard, a mouse and a decent graphics card. Phones and tablets get touch controls and low graphics; so far this has only been tested on an emulated phone. If it stutters, press `G` or add `?quality=low` to the address. This version has less grass and no screen-space reflections, ambient occlusion or volumetric fog.
-- **Windows, full graphics:** download [Everyward-windows.zip](https://github.com/kaveyro/everyward/releases/latest) (224 MB), unpack, start `Everyward.exe`. Nothing is installed. It needs a graphics card with Vulkan. The program is not signed, so Windows may warn before the first start.
-- **From source:** put Godot 4.8 into `C:\Godot` and double-click `Start Everyward.bat`.
-
-Press `T` for the guided tour, in the browser it also has its own button on the start page.
+</details>
 
 ## Eight directions
 | | Name | Landscape | Landmark | Creature |
@@ -42,27 +67,6 @@ A direction counts once you have moved towards it for about a second, within 17 
 
 Fly into the sun on the inside and the world turns itself inside out, leaving you high above the planet.
 
-## Guided tour
-![Guided tour](docs/tour.jpg)
-
-`T` starts a flight of four and a half minutes without a single cut: from blank paper through all eight worlds, through picture frames into the gallery and out again, up to the little planet, into the hollow world and back. It has its own score, written so that every new world and every frame falls on a beat.
-
-Move and you take over right where the camera is. The arrow keys (controller: LB / RB) jump between chapters, the mouse looks around, `Esc` brings you back to where you started. The tour does not count as discovering anything.
-
-## Discover
-The atlas in the menu fills up as you go: eight worlds, their landmarks and creatures, the little planet and the hollow world, 26 discoveries in all. The diamond above the compass points to the next landmark you have not seen yet. Once you know a world, you can travel back to it from the atlas.
-
-Photo mode freezes the world and lets the camera fly freely, with zoom and tilt. Pictures go to `Pictures/Everyward`, in the browser to your downloads, when started from source to `bilder/`.
-
-## Painted world
-The world is painted. Every direction has its own school: Romanticism in the north, then Impressionism (east), Expressionism (south), Art Nouveau (west), woodblock print (northeast), Pointillism (southeast), Baroque (southwest) and a starry night (northwest). From above the planet is a mosaic, the hollow world is stained glass. `B` switches the paint off and on again, also in photo mode; the ten small pictures at the top of this page show the world without it. In the settings you can keep one style everywhere; `B` remembers it.
-
-| | | |
-|---|---|---|
-| ![Romanticism](data/galerie/w0.webp) | ![Impressionism](data/galerie/b1.webp) | ![Expressionism](data/galerie/w2.webp) |
-| ![Art Nouveau](data/galerie/w3.webp) | ![Woodblock print](data/galerie/w4.webp) | ![Pointillism](data/galerie/w5.webp) |
-| ![Baroque](data/galerie/w6.webp) | ![Starry night](data/galerie/b7.webp) | ![Mosaic](data/galerie/oben.webp) |
-
 ## Gallery
 ![Gallery](docs/gallery.jpg)
 
@@ -73,6 +77,27 @@ Finished paintings are alive. Step closer and the picture starts to move: whales
 ![A frame in the landscape](docs/frame.jpg)
 
 The frame stays behind you in the open. Through it you see the hall, and you can walk back in. `Esc` in the gallery takes you back to where you stepped into it.
+
+## Atlas and photo mode
+![Atlas](docs/atlas.jpg)
+
+The atlas in the menu fills up as you go: eight worlds, their landmarks and creatures, the little planet and the hollow world, 26 discoveries in all. What is still missing is a pencil sketch. Choose a world to travel back to it, or a finished painting to stand exactly where it was painted. The mouse wheel, a finger or the arrow keys scroll. The diamond above the compass points to the next landmark you have not seen yet.
+
+Photo mode freezes the world and lets the camera fly freely, with zoom and tilt. Pictures go to `Pictures/Everyward`, in the browser to your downloads, when started from source to `bilder/`.
+
+## Guided tour
+![Guided tour](docs/tour.jpg)
+
+`T` starts a flight of four and a half minutes without a single cut: from blank paper through all eight worlds, through picture frames into the gallery and out again, up to the little planet, into the hollow world and back. It has its own score, written so that every new world and every frame falls on a beat.
+
+Move and you take over right where the camera is. The arrow keys (controller: LB / RB) jump between chapters, the mouse looks around, `Esc` brings you back to where you started. The tour does not count as discovering anything.
+
+## Getting started
+- **Browser:** [kaveyro.github.io/everyward](https://kaveyro.github.io/everyward/), 69 MB, best with a keyboard, a mouse and a decent graphics card. Phones and tablets get touch controls and low graphics; so far this has only been tested on an emulated phone. If it stutters, press `G` or add `?quality=low` to the address. This version has less grass and no screen-space reflections, ambient occlusion or volumetric fog.
+- **Windows, full graphics:** download [Everyward-windows.zip](https://github.com/kaveyro/everyward/releases/latest) (224 MB), unpack, start `Everyward.exe`. Nothing is installed. It needs a graphics card with Vulkan. The program is not signed, so Windows may warn before the first start.
+- **From source:** put Godot 4.8 into `C:\Godot` and double-click `Start Everyward.bat`.
+
+Press `T` for the guided tour, in the browser it also has its own button on the start page.
 
 ## Controls
 | Action | Keyboard | Controller |
@@ -96,7 +121,10 @@ The frame stays behind you in the open. Through it you see the hall, and you can
 Touch: the left thumb walks, pushed further out it runs. Swipe on the right to look around. The two arrows take off and descend, the lines at the top right open the menu.
 
 ## How it is built
-Everything is generated by scripts: terrain, models, textures and sound. No third-party assets except the typeface. Code comments and file names are in German.
+Godot 4.8 and Blender, nothing else. Terrain, models, textures, sound and music come out of the scripts in this repository. Code comments and file names are in German.
+
+<details>
+<summary><b>Where to find what</b></summary>
 
 - `blender/gelaende.py`: eight terrains of 2048 × 2048 m on a shared base shape, tiling seamlessly, with rain erosion. `bash blender/gelaende.sh sued` recomputes a single one.
 - `blender/wesen.py`, `wesen2.py`, `kit.py`: all models in three levels of detail. Every branch and stone carries its pivot and time of birth, ambient occlusion is baked in Cycles. `bash blender/wesen.sh baum bau` builds single groups and also writes `blender/szenen/*.blend` for viewing, which are not in this repository.
@@ -104,20 +132,28 @@ Everything is generated by scripts: terrain, models, textures and sound. No thir
 - `shaders/welt.gdshaderinc`: the rules of the world. `wahrheit()` tells which truth holds at a place, `biege()` bends the plane into the planet or the hollow world. `scripts/welt.gd` computes the same height for the player, so always change both.
 - `data/rundflug.json`: the script of the tour, in bars of three seconds: camera path, new worlds, animals, frames. `scripts/film.gd` plays it, `blender/musik.py` composes the score from the same file.
 - `scripts/spieler.gd`: movement, and when a direction counts. `scripts/texte.gd`: all visible texts in English and German.
-- `shaders/malen.gdshaderinc`: the painted world, a pass over the finished image. Strokes sit in a grid fixed to the world, so they stay in place when you walk. `malen.gdshader` uses it on Windows, `malen_web.gdshader` in the browser.
+- `shaders/malen.gdshaderinc`: the painted world, a pass over the finished image. Strokes sit in a grid fixed to the world, so they stay in place when you walk. They follow the edges of what they depict, carry two colours on their bristles and catch the light; on Windows a finer layer paints the details. `malen.gdshader` uses it on Windows, `malen_web.gdshader` in the browser.
 - `scripts/durchgang.gd`: the living paintings. A second camera renders the world behind the nearest painting; at the frame both cameras stand in the same place and swap roles. `shaders/tor.gdshader` shows the hall in the frame that stays in the landscape.
 - `blender/galerie.py`: the hall, light baked in Cycles, into `data/galerie/saal.bin`. `scripts/galerie.gd` and `shaders/saal*`, `gemaelde.gdshader` show it. `bash tests/gemaelde.sh male` renders the paintings from the game, their viewpoints are in `data/galerie/ansichten.json`.
 - `scripts/finger.gd`: touch controls.
-- `scripts/menue.gd`: menu, atlas, photo mode and fullscreen, `scripts/zeile.gd` draws a menu row, `scripts/einstellungen.gd` keeps settings and discoveries in `user://everyward.cfg`.
+- `scripts/menue.gd`: menu, atlas, photo mode and fullscreen, `scripts/zeile.gd` draws a menu row, `scripts/atlaszeile.gd` a world in the atlas, `scripts/einstellungen.gd` keeps settings and discoveries in `user://everyward.cfg`.
 
-### Browser version
+</details>
+
+<details>
+<summary><b>Browser version</b></summary>
+
 The browser uses Godot's Compatibility renderer. Sky, haze and colours come from a pass of its own there (`shaders/ausgabe.gdshader`), so both versions look alike.
 - `bash web/bauen.sh` builds into `web/seite`, `bash web/bauen.sh daten` also repacks terrain and meshes. It needs `web_nothreads_*.zip` from Godot's export templates in `web/vorlagen`.
-- `node web/shader.mjs` records every shader program. The page compiles them all at once while loading; without that, starting on Windows takes 40 seconds instead of 11. **Run it again after every change to shaders or lighting**, while `web/seite` is being served on port 8426 (`python -m http.server 8426 -d web/seite`).
+- `node web/shader.mjs` records every shader program. The page compiles them all at once while loading; without that, starting on Windows takes 40 seconds instead of 13. **Run it again after every change to shaders or lighting**, while `web/seite` is being served on port 8426 (`python -m http.server 8426 -d web/seite`).
 - `bash web/windows.sh` builds the Windows download. It needs `windows_release_x86_64.exe` from the same export templates.
 - `bash web/veroeffentlichen.sh` puts `web/seite` on the `gh-pages` branch.
 
-### Tests
+</details>
+
+<details>
+<summary><b>Tests</b></summary>
+
 - `bash tests/spiel.sh` plays through walking, changing direction, flight, the inside, the way out and the walkable landmarks, in three parallel parts.
 - `tests/finger.mjs` (with `--handy --gross=844x390`) operates the touch controls on an emulated phone, `tests/sonder.mjs` checks the background tab and a lost graphics card, both through `--ablauf`.
 - `tests/streif.gd` takes pictures at random places in every world, `bash tests/punkte.sh` finds black pixels in them.
@@ -129,6 +165,8 @@ The browser uses Godot's Compatibility renderer. Sky, haze and colours come from
 - `bash tests/saal.sh alles name:0,5.2,0,4` takes a picture in the gallery, `tests/ruhe.gd` measures how much the brushstrokes flicker while walking.
 - `node tests/browser.mjs "http://localhost:8426/index.html?args=melden" --ablauf=tests/bedienung.mjs --vorab=tests/lauscher.js` operates the browser version in its own Chrome; without `--ablauf` it measures loading time and frame rate.
 - `bash tests/film.sh 0,1 4,5` records sections of the tour, `bash tests/film.sh fertig` the whole film. `python tests/flug.py` checks speed, turns and distances of the camera path without starting the game.
+
+</details>
 
 ## Third-party components
 [Godot Engine](https://godotengine.org) (MIT) and the typeface [Fraunces](https://github.com/undercasetype/Fraunces) (OFL 1.1). All licence texts: [web/quelle/licenses.txt](web/quelle/licenses.txt).

@@ -3,6 +3,7 @@ extends CanvasLayer
 const Texte := preload("res://scripts/texte.gd")
 const Einst := preload("res://scripts/einstellungen.gd")
 const Zeile := preload("res://scripts/zeile.gd")
+const AtlasZeile := preload("res://scripts/atlaszeile.gd")
 var welt: Node3D
 var web := OS.has_feature("web")
 var offen := false
@@ -26,6 +27,11 @@ var f_ort := Vector3.ZERO
 var f_gier := 0.0
 var f_neig := 0.0
 var f_roll := 0.0
+var fenster: Control               # Ausschnitt, durch den man die rechte Seite sieht: laengere Seiten rollen
+var balken: ColorRect
+var roll := 0.0
+var roll_ziel := 0.0
+var _finger_y := INF
 var f_sicht := 74.0
 var f_weg := false
 
@@ -36,7 +42,9 @@ func _ready() -> void:
 	var name_ := _text(58); name_.position = Vector2(126, 116); name_.text = Texte.t("name"); flaeche.add_child(name_)
 	links = VBoxContainer.new(); links.position = Vector2(126, 262); links.custom_minimum_size = Vector2(430, 0); links.add_theme_constant_override("separation", 4); flaeche.add_child(links)
 	kopf = _text(46); kopf.position = Vector2(700, 124); flaeche.add_child(kopf); unter = _text(26); unter.position = Vector2(702, 190); unter.modulate.a = .8; flaeche.add_child(unter)
-	rechts = VBoxContainer.new(); rechts.position = Vector2(676, 262); rechts.custom_minimum_size = Vector2(1120, 0); rechts.add_theme_constant_override("separation", 0); flaeche.add_child(rechts)
+	rechts = VBoxContainer.new(); rechts.position = Vector2(676, 262); rechts.custom_minimum_size = Vector2(1120, 0); rechts.add_theme_constant_override("separation", 0)
+	fenster = Control.new(); fenster.anchor_bottom = 1.; fenster.offset_left = 664.; fenster.offset_right = 664. + 1156.; fenster.offset_top = 250.; fenster.offset_bottom = -28.; fenster.clip_contents = true; fenster.mouse_filter = Control.MOUSE_FILTER_PASS; flaeche.add_child(fenster); rechts.position = Vector2(12, 12); fenster.add_child(rechts)
+	balken = ColorRect.new(); balken.color = Color(1, 1, 1, .5); balken.mouse_filter = Control.MOUSE_FILTER_IGNORE; fenster.add_child(balken)
 	leiste = _text(26); leiste.anchor_right = 1.; leiste.anchor_top = 1.; leiste.anchor_bottom = 1.; leiste.offset_top = -72.; leiste.offset_bottom = -30.; leiste.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; leiste.visible = false; add_child(leiste)
 	var band := StyleBoxFlat.new(); band.bg_color = Color(.045, .05, .085, .72); band.set_content_margin_all(12); leiste.add_theme_stylebox_override("normal", band); leiste.offset_top = -56.; leiste.offset_bottom = 0.
 	blende = ColorRect.new(); blende.set_anchors_preset(Control.PRESET_FULL_RECT); blende.color = Color(1, 1, 1, 0); blende.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(blende)
@@ -87,12 +95,32 @@ func _liste() -> void:
 
 func _seite(s: String) -> void:
 	seite = s; for z in links.get_children(): z.aktiv = z.name == s
-	_leere(rechts); kopf.visible = s != ""; unter.visible = s == "atlas"; if s == "": return
+	roll = 0.; roll_ziel = 0.; rechts.size = Vector2.ZERO; _leere(rechts); kopf.visible = s != ""; unter.visible = s == "atlas"; if s == "": return
 	kopf.text = Texte.t("m_" + s)
 	if s == "einst": _einstellungen()
 	elif s == "atlas": _atlas()
 	else: _steuerung()
 	for z in rechts.get_children(): if z.focus_mode == Control.FOCUS_ALL: z.grab_focus(); break
+
+# ------------------------------------------------------------------ Rollen: Mausrad, Finger, und die Auswahl zieht den Ausschnitt mit
+func _rollweite() -> float: return maxf(rechts.get_combined_minimum_size().y + 24. - fenster.size.y, 0.)
+func _rolle(dt: float) -> void:
+	var w := _rollweite(); roll_ziel = clampf(roll_ziel, 0., w); roll = lerpf(roll, roll_ziel, 1. - exp(-dt * 16.)); if absf(roll - roll_ziel) < .4: roll = roll_ziel
+	rechts.position.y = 12. - roll; balken.visible = w > 0.
+	if w > 0.: var h := fenster.size.y; var l := h * h / (h + w); balken.size = Vector2(4., l); balken.position = Vector2(fenster.size.x - 8., (h - l) * roll / w)
+func _zeig(z: Control) -> void:         # Zeile ganz ins Bild holen
+	if z == null or z.get_parent() != rechts: return
+	if z.position.y < roll_ziel + 8.: roll_ziel = z.position.y - 8.
+	elif z.position.y + z.size.y + 24. > roll_ziel + fenster.size.y: roll_ziel = z.position.y + z.size.y + 24. - fenster.size.y
+func _input(e: InputEvent) -> void:
+	if not offen: return
+	if e is InputEventMouseButton and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		if e.pressed and _rollweite() > 0.: roll_ziel = clampf(roll_ziel + (-1. if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.) * 130. * (e.factor if e.factor > 0. else 1.), 0., _rollweite())
+		get_viewport().set_input_as_handled()
+	elif e is InputEventPanGesture: roll_ziel = clampf(roll_ziel + e.delta.y * 40., 0., _rollweite())
+	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT: _finger_y = e.position.y + roll if e.pressed and seite == "atlas" else INF
+	elif e is InputEventMouseMotion and _finger_y != INF: roll_ziel = clampf(_finger_y - e.position.y, 0., _rollweite()); roll = roll_ziel      # die Liste klebt am Finger
+	elif (e is InputEventKey or e is InputEventJoypadButton or e is InputEventJoypadMotion) and e.is_pressed(): (func(): if offen: _zeig(get_viewport().gui_get_focus_owner())).call_deferred()
 
 # ------------------------------------------------------------------ Einstellungen
 func _wahl(k: String, wert: Callable, tun: Callable) -> void:
@@ -128,17 +156,16 @@ func _neu_sprache() -> void:
 
 # ------------------------------------------------------------------ Atlas
 func _atlas() -> void:
-	unter.text = Texte.t("atlas_kopf") % [Einst.funde.size(), Einst.ALLE]; var un: String = Texte.t("unbekannt")
+	unter.text = Texte.t("atlas_kopf") % [Einst.funde.size(), Einst.ALLE]
 	for w in 10:
-		var da: bool = Einst.funde.has("w%d" % w if w < 8 else ["oben", "innen"][w - 8]); var z := _zeile(rechts, "", 66., 30); z.an = da; z.name = "z%d" % w
-		if w < 8:
-			z.text = Texte.t("titel")[w] if da else Texte.t("namen")[w].capitalize(); z.punkt = welt.FARBE[w]
-			for q in [["b", 400, "bau"], ["t", 725, "tier"]] if da else []: var j: bool = Einst.funde.has(q[0] + str(w)); z.spalten.append([q[1], Texte.t(q[2])[w] if j else "·  ·  ·", 1. if j else .5])
-			if not da: z.spalten.append([400, un, 1.])
-		else:
-			z.text = Texte.t("obenkurz" if w == 8 else "innenkurz"); z.punkt = Color(.8, .85, 1.) if w == 8 else Color(1., .8, .5); z.spalten.append([400, Texte.t("planet" if w == 8 else "herz") if da else un, 1.])
-		if da: z.spalten.append([1000, Texte.t("reisen"), .9]); z.gewaehlt.connect(_reise.bind(w))
-		else: z.focus_mode = Control.FOCUS_NONE; z.mouse_default_cursor_shape = Control.CURSOR_ARROW; for c in z.mouse_entered.get_connections(): z.mouse_entered.disconnect(c.callable)
+		var z := AtlasZeile.new(); var ks: Array = ["w%d" % w, "b%d" % w, "t%d" % w] if w < 8 else [["oben", "innen"][w - 8]]; z.name = "z%d" % w; z.schrift = welt.hud._schrift(30).font; z.an = Einst.funde.has(ks[0]); z.reisen = Texte.t("reisen")
+		z.text = (Texte.t("titel")[w] if z.an else Texte.t("unbekannt")) if w < 8 else Texte.t("planet" if w == 8 else "herz") if z.an else Texte.t("unbekannt"); z.unten = Texte.t("namen")[w].capitalize() if w < 8 else Texte.t("obenkurz" if w == 8 else "innenkurz"); z.punkt = welt.FARBE[w] if w < 8 else Color(.8, .85, 1.) if w == 8 else Color(1., .8, .5)
+		for i in ks.size(): var j: bool = Einst.funde.has(ks[i]); z.bilder.append({"k": ks[i], "da": j, "tex": welt.galerie.vorschau(ks[i]), "name": "·  ·  ·" if not j else Texte.t("stile")[w + 1] if i == 0 else Texte.t("bau" if i == 1 else "tier")[w]})
+		rechts.add_child(z); z.gewaehlt.connect(_reise.bind(w)); z.bild_gewaehlt.connect(_reise_bild)
+func _reise_bild(k: String) -> void: schliesse(); _blende(_stell_hin.bind(k))
+func _stell_hin(k: String) -> void:
+	welt.film.stopp(); if welt.galerie.durch.tor != null: welt.galerie.durch.tor_weg()
+	welt.stell_dich(welt.galerie.ansichten[k])
 func _reise(w: int) -> void: schliesse(); _blende(welt.versetze.bind(w))
 func _blende(tun: Callable) -> void:
 	var t := create_tween(); t.tween_property(blende, "color:a", 1., .28); t.tween_callback(tun); t.tween_interval(.12); t.tween_property(blende, "color:a", 0., .9)
@@ -220,6 +247,7 @@ func _kurz(s: String) -> void:                     # dieselbe Taste oeffnet und 
 
 func _process(dt: float) -> void:
 	weich = move_toward(weich, 1. if offen else 0., dt * 6.); breit = lerpf(breit, 1. if seite != "" else 0., 1. - exp(-dt * 12.)); flaeche.modulate.a = weich; flaeche.visible = weich > 0.; schleier.material.set_shader_parameter("breit", breit)
+	if offen: _rolle(dt)
 	if foto: _foto_lauf(minf(dt, .1))
 	if get_tree().paused and not welt.galerie.an: welt._malen(dt)      # die Welt steht, die Farbe trocknet weiter
 	if _sag_t > 0.: _sag_t -= dt; if _sag_t <= 0. and foto: leiste.text = Texte.t("foto_f" if welt.finger.an else "foto")
@@ -238,4 +266,4 @@ func _process(dt: float) -> void:
 		if welt.meldet: _lage()
 func _lage() -> void:                              # fuer tests/bedienung.mjs
 	var s = welt.spieler; var z = get_viewport().gui_get_focus_owner(); var p = s.kamera.global_position
-	JavaScriptBridge.eval("window.LAGE=%s" % JSON.stringify({x = s.position.x, y = s.position.y, z = s.position.z, gier = s.gier, neig = s.neig, fliegt = s.fliegt, jetzt = welt.jetzt, kosmos = welt.kosmos, innen = welt.innen, stufe = welt.stufe, sprache = Texte.sprache, film = welt.film.an, teil = welt.film.i, teil_t = welt.film.t, maus = Einst.maus_da(), menue = offen, seite = seite, foto = foto, malstil = welt.malstil, farbe = welt.farbe_da, galerie = welt.galerie.an, vor = welt.galerie.blick.k if welt.galerie.an and welt.galerie.blick != null else "", gx = welt.galerie.ort.x, gz = welt.galerie.ort.z, fotos = Einst.fotos.size(), lebt = welt.galerie.durch.da, tor = welt.galerie.durch.tor != null, finger = welt.finger.an, zeile = z.text if z is Zeile else "", funde = Einst.funde.keys(), kx = p.x, kz = p.z, kfov = s.kamera.fov, zeit = welt.zeit, einst = Einst.w}))
+	JavaScriptBridge.eval("window.LAGE=%s" % JSON.stringify({x = s.position.x, y = s.position.y, z = s.position.z, gier = s.gier, neig = s.neig, fliegt = s.fliegt, jetzt = welt.jetzt, kosmos = welt.kosmos, innen = welt.innen, stufe = welt.stufe, sprache = Texte.sprache, film = welt.film.an, teil = welt.film.i, teil_t = welt.film.t, maus = Einst.maus_da(), menue = offen, seite = seite, roll = roll, foto = foto, malstil = welt.malstil, farbe = welt.farbe_da, galerie = welt.galerie.an, vor = welt.galerie.blick.k if welt.galerie.an and welt.galerie.blick != null else "", gx = welt.galerie.ort.x, gz = welt.galerie.ort.z, fotos = Einst.fotos.size(), lebt = welt.galerie.durch.da, tor = welt.galerie.durch.tor != null, finger = welt.finger.an, zeile = z.text if z is Zeile else "", funde = Einst.funde.keys(), kx = p.x, kz = p.z, kfov = s.kamera.fov, zeit = welt.zeit, einst = Einst.w}))

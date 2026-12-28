@@ -47,6 +47,7 @@ func _fertig() -> void: if werk >= 0: WorkerThreadPool.wait_for_task_completion(
 func _lies(k: String) -> void:
 	if k == "saal": saal_teile = _teile(); return
 	var im := Image.new(); im.load_webp_from_buffer(FileAccess.get_file_as_bytes("res://data/galerie/%s.webp" % k)); im.generate_mipmaps(); vorrat[k] = im
+func vorschau(k: String) -> Texture2D: _fertig(); return _textur(k)      # fuer den Atlas
 func _bereite() -> void:                          # alle paar Bilder ein Gemaelde, solange man noch in der Landschaft ist
 	if offene.is_empty() or Engine.get_process_frames() % 6 != 0 or werk >= 0 and not WorkerThreadPool.is_task_completed(werk): return
 	_fertig(); _textur(offene.pop_front())

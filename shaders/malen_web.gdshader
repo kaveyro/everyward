@@ -15,6 +15,9 @@ vec3 fertig(vec3 b, float l) {          // wie ausgabe.gdshader, l: Entfernung, 
 }
 vec3 bild_bei(vec2 uv) { return fertig(textureLod(bild, uv, 0.).rgb, tiefe_bei(uv)); }
 vec3 bild_grob(vec2 uv) { vec2 e = bp * 1.5; return fertig((textureLod(bild, uv + e, 0.).rgb + textureLod(bild, uv - e, 0.).rgb + textureLod(bild, uv + vec2(e.x, -e.y), 0.).rgb + textureLod(bild, uv - vec2(e.x, -e.y), 0.).rgb) * .25, tiefe_bei(uv)); }
+float weich(vec2 uv, vec2 q) { vec3 c = textureLod(bild, uv, 0.).rgb + textureLod(bild, uv + q, 0.).rgb + textureLod(bild, uv - q, 0.).rgb; return dot(c, vec3(.10, .197, .037)); }      // ohne Mipstufen: drei Stellen je Seite
+vec2 gefaelle_(vec2 uv) { vec2 e = vec2(bp.x / bp.y, 1.) * .016, q = e * .8; return vec2(weich(uv + vec2(e.x, 0.), vec2(0., q.y)) - weich(uv - vec2(e.x, 0.), vec2(0., q.y)), weich(uv + vec2(0., e.y), vec2(q.x, 0.)) - weich(uv - vec2(0., e.y), vec2(q.x, 0.))) * .8; }
+#define GEFAELLE(u) gefaelle_(u)
 #define FEIN .04
 #define BORSTE max(log2(float(textureSize(rausch_tex, 0).y) * FEIN * bp.y / (br * gr)) - .5, 0.)
 #include "malen.gdshaderinc"

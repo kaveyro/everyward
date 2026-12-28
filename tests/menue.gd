@@ -14,6 +14,8 @@ func bis(c: Callable, t := 6.) -> void:      # wartet auf ein Ereignis statt auf
 	var a := Time.get_ticks_msec(); while not c.call() and Time.get_ticks_msec() - a < t * 1000.: await warte(.05)
 func taste(k: int, d := .05) -> void:
 	for an in [true, false]: var e := InputEventKey.new(); e.physical_keycode = k; e.keycode = k; e.pressed = an; Input.parse_input_event(e); await warte(d if an else .12)
+func rad(k: int) -> void:
+	for an in [true, false]: var e := InputEventMouseButton.new(); e.button_index = k; e.factor = 1.; e.position = Vector2(1000, 600); e.global_position = e.position; e.pressed = an; Input.parse_input_event(e)
 func klick(p: Vector2) -> void:
 	p = root.get_final_transform() * p; var b := InputEventMouseMotion.new(); b.position = p; b.global_position = p; Input.parse_input_event(b); await process_frame
 	for an in [true, false]: var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.position = p; e.global_position = p; e.pressed = an; Input.parse_input_event(e); await warte(.05)
@@ -41,7 +43,13 @@ func menue() -> void:
 	await warte(.05); await taste(KEY_RIGHT); pruef("Sichtfeld", E.w.sicht == 76. and absf(s.kamera.fov - 76.) < .1); await klick(Vector2(676 + 1120 - 110 - 130, 262 + 62 * 9 + 31)); pruef("Lautstaerke mit der Maus", absf(E.w.laut - .5) < .06, "%.2f" % E.w.laut); var y := 262 + 62 * 10 + 31; await klick(Vector2(1500, y)); await warte(.2); pruef("Sprache", m.Texte.sprache == "de" and m.kopf.text == "Einstellungen"); await foto("m_einst_de"); await klick(Vector2(1500, y)); await warte(.2)
 	await klick(Vector2(800, 262 + 62 * 11 + 31)); pruef("Zuruecksetzen", E.w.sicht == 74. and E.w.laut == 1.)
 	for k in ["w0", "b0", "t0", "w1", "w5", "b5", "w7", "t7", "oben", "innen"]: E.funde[k] = true
-	await taste(KEY_M); await warte(.3); await foto("m_atlas"); await taste(KEY_H); await warte(.3); await foto("m_steu"); await taste(KEY_H); pruef("H schliesst die Steuerung", not m.offen)
+	await taste(KEY_M); await warte(.3); await foto("m_atlas")
+	for k in 6: rad(MOUSE_BUTTON_WHEEL_DOWN)
+	await warte(.6); pruef("Mausrad rollt den Atlas", m.roll > 300., "%.0f von %.0f" % [m.roll, m._rollweite()]); await foto("m_atlas_unten")
+	for k in 40: rad(MOUSE_BUTTON_WHEEL_UP)
+	await warte(.6); pruef("  und zurueck", m.roll == 0.); for k in 12: await taste(KEY_DOWN, .02)
+	var fo = root.gui_get_focus_owner(); pruef("  Tastatur zieht die Liste mit", fo != null and fo.get_parent() == m.rechts and m.roll_ziel > 0. and fo.position.y >= m.roll_ziel - 1. and fo.position.y + fo.size.y <= m.roll_ziel + m.fenster.size.y, "%s, rollt auf %.0f" % [fo.name if fo else "nichts", m.roll_ziel])
+	m._reise_bild("t1"); await warte(1.6); pruef("  Gemaelde fuehrt an seinen Ort", not m.offen and w.jetzt == 1 and s.position.distance_to(Vector3(w.galerie.ansichten.t1.p[0], w.galerie.ansichten.t1.p[1], w.galerie.ansichten.t1.p[2])) < 8.); await foto("m_atlas_ort"); await taste(KEY_M); await warte(.3); await taste(KEY_H); await warte(.3); await foto("m_steu"); await taste(KEY_H); pruef("H schliesst die Steuerung", not m.offen)
 	await taste(KEY_P); await warte(.3); pruef("Fotomodus", m.foto and paused); var o: Vector3 = s.kamera.global_position; await taste(KEY_W, .6); await taste(KEY_SPACE, .4); await taste(KEY_Q, .3); pruef("Kamera fliegt frei", s.kamera.global_position.distance_to(o) > 3. and absf(s.kamera.rotation.z) > .1); await foto("m_foto"); var n0 := _bilder(); await taste(KEY_ENTER); await warte(.6); await bis(func(): return _bilder().size() > n0.size()); m.Einst.warte_arbeit(); var neu := _bilder().filter(func(x): return x not in n0); pruef("Bild gespeichert", neu.size() == 1); for x in neu: DirAccess.remove_absolute("res://bilder/" + x); await taste(KEY_ESCAPE); await warte(.2); pruef("Fotomodus beendet", not m.foto and not paused and s.kamera.position.length() < .2 and absf(s.kamera.rotation.z) < .1)
 	await taste(KEY_ESCAPE); await warte(.3); await klick(Vector2(250, 262 + 78 * 7 + 37)); await warte(1.); pruef("Neu beginnen", w.jetzt == w.LEER and w.wellen.is_empty() and s.position.x == 0., "Welt %d, Wellen %d, Ort %s, Menue %s, Foto %s" % [w.jetzt, w.wellen.size(), s.position, m.offen, m.foto])
 	var x: InputEventJoypadButton = InputEventJoypadButton.new(); x.button_index = JOY_BUTTON_START; x.pressed = true; Input.parse_input_event(x); await warte(.4); pruef("Controller: Start oeffnet", m.offen)
