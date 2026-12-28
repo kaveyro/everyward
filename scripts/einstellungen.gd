@@ -2,7 +2,7 @@ extends RefCounted
 # Einstellungen und Entdeckungen, gespeichert in user://everyward.cfg (im Browser dessen eigener Speicher).
 # Tests und Filmaufnahmen lesen und schreiben nichts.
 const DATEI := "user://everyward.cfg"
-const VORGABE := {"stufe": -1, "vollbild": true, "sicht": 74.0, "bewegung": true, "kompass": true, "bilder": false, "maus": 1.0, "umkehr": false, "laut": 1.0, "sprache": "", "malen": 0, "malwahl": 0}
+const VORGABE := {"stufe": -1, "vollbild": true, "sicht": 74.0, "bewegung": true, "kompass": true, "momente": true, "bilder": false, "maus": 1.0, "umkehr": false, "laut": 1.0, "sprache": "", "malen": 0, "malwahl": 0}
 static var w := VORGABE.duplicate()
 static var funde := {}             # w0..w7 Welten, b0..b7 Bauwerke, t0..t7 Tiere, oben, innen
 static var gemalt := {}            # Bilder der Galerie, die sich schon fertig gemalt haben

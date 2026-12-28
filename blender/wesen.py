@@ -224,14 +224,16 @@ def dom():
                 for k in range(3):                                              # Glasscheiben
                     x = s * W; y0 = y + 1.4 + k * 2.8; hh = [17, 20.5, 17][k]; z.add([(x, y0, 3), (x, y0 + 2.5, 3), (x, y0 + 2.5, hh), (x, y0 + 1.25, hh + 1.6), (x, y0, hh)], [(0, 1, 2, 3, 4)], [V(.2, .75, 1), V(.55, .4, 1), V(.15, .95, .85)][(k + i) % 3], V(x, y0 + 1.2, 3), b + .3 + k * .03, e=.75, art=5., smooth=False)
             a_, b_ = V(0, y, Hs + 15), V(0, y + L, Hs + 15); c = (a_ + b_) / 2; z.box(c, (1.1, L, 1.1), np.eye(3), ICE, c - UP * 9, b + .4, bev=.2); 
+            z.g = (5, (i + 6) / 12)
             for k in range(3): z.crystal(a_ + (b_ - a_) * k / 3 + UP * .5, UP, 3.6, .35, 5, SNOW, b + .45, tip=.9, e=(0, .6))
+            z.g = (0, 0)
     for sx in (-1, 1):
         for sy in (-1, 1): pfeiler(V(sx * W, sy * W, 0), 40, 1.9, .1); bogen(V(sx * W, -W, Hs + 10), V(sx * W, W, Hs + 10), 9, 1.1, .35) if sy == 1 else bogen(V(-W, sx * W, Hs + 10), V(W, sx * W, Hs + 10), 9, 1.1, .35)
-    for k in range(8): a = k * .7854; p = V(math.cos(a) * 9, math.sin(a) * 9, 46); q_ = V(0, 0, 122); d = q_ - p; z.crystal(p, d, np.linalg.norm(d), .95, 6, lerp(ICE, SNOW, .3), .5 + k * .02, tip=.3, e=(.05, .9), piv=p - UP * 30)
+    for k in range(8): z.g = (1, k / 8); a = k * .7854; p = V(math.cos(a) * 9, math.sin(a) * 9, 46); q_ = V(0, 0, 122); d = q_ - p; z.crystal(p, d, np.linalg.norm(d), .95, 6, lerp(ICE, SNOW, .3), .5 + k * .02, tip=.3, e=(.05, .9), piv=p - UP * 30)
     for lv, (h, r) in enumerate(((52, 8.4), (66, 6.7), (80, 5.0), (94, 3.2))):
-        for k in range(16): a = k * .3927; c = V(math.cos(a) * r, math.sin(a) * r, h); z.box(c, (.7, r * .42, .9), rot(UP, a), SNOW, c - UP * 20, .62 + lv * .05 + k * .006, bev=.12, e=.1)
-    z.crystal(V(0, 0, 58), UP, 30, 3.4, 6, V(.5, .9, 1), .8, both=True, e=(1.8, 1.8), piv=V(0, 0, 58))
-    for i in range(26): a = i * .2417 + u(-.05, .05); r = u(78, 96); h = u(6, 26); p = V(math.cos(a) * r, math.sin(a) * r, -1); z.crystal(p, norm(V(math.cos(a) * .35, math.sin(a) * .35, 1)), h, h * .12, 6, lerp(DEEPICE, ICE, u(.3, 1)), .2 + u(0, .5), e=(.5, .05)); K.append([p[0], p[1], h * .12])
+        for k in range(16): z.g = (2, (lv * 16 + k) / 64); a = k * .3927; c = V(math.cos(a) * r, math.sin(a) * r, h); z.box(c, (.7, r * .42, .9), rot(UP, a), SNOW, c - UP * 20, .62 + lv * .05 + k * .006, bev=.12, e=.1)
+    z.g = (3, 0); z.crystal(V(0, 0, 58), UP, 30, 3.4, 6, V(.5, .9, 1), .8, both=True, e=(1.8, 1.8), piv=V(0, 0, 58))
+    for i in range(26): z.g = (4, i / 26); a = i * .2417 + u(-.05, .05); r = u(78, 96); h = u(6, 26); p = V(math.cos(a) * r, math.sin(a) * r, -1); z.crystal(p, norm(V(math.cos(a) * .35, math.sin(a) * .35, 1)), h, h * .12, 6, lerp(DEEPICE, ICE, u(.3, 1)), .2 + u(0, .5), e=(.5, .05)); K.append([p[0], p[1], h * .12])
     return z, K
 
 def pagode():
@@ -245,7 +247,7 @@ def pagode():
         f = [(i*S+j, i*S+(j+1) % S, (i+1)*S+(j+1) % S, (i+1)*S+j) for i in range(n) for j in range(S)]; z.add(vs, f, np.array(col), c + UP * 14, b0)
         lo = [v - UP * r * .05 for v in vs[:S]]; ce = [c + V((v - c)[0] * .55, (v - c)[1] * .55, -r * .06) for v in vs[:S]]; z.add(lo + vs[:S] + ce, [(j, (j+1) % S, S+(j+1) % S, S+j) for j in range(S)] + [(2*S+j, 2*S+(j+1) % S, (j+1) % S, j) for j in range(S)], np.vstack([np.tile(GOLD*.8, (2*S, 1)), np.tile(RED*.6, (S, 1))]), c + UP * 14, b0, smooth=False)
         for sx in (-1, 1):
-            for sy in (-1, 1): p = c + V(sx * r * .97, sy * r * .97, r * .1); z.tube([p, p - UP * .9], .03, 4, GOLD, p, b0 + .05); z.blob(p - UP * 1.4, .55, 2, V(1, .5, .15), p, b0 + .06, amp=0, e=2.4, squash=(1, 1, 1.25), art=.3)
+            for sy in (-1, 1): p = c + V(sx * r * .97, sy * r * .97, r * .1); z.tube([p, p - UP * .9], .03, 4, GOLD, p, b0 + .05); g = z.g; z.g = (3, g[1]); z.blob(p - UP * 1.4, .55, 2, V(1, .5, .15), p, b0 + .06, amp=0, e=2.4, squash=(1, 1, 1.25), art=.3); z.g = g
     for i, (r, h) in enumerate(((44, 1.1), (37, 2.2), (30, 3.3))):                # Terrassen
         n = 32
         for k in range(n):
@@ -253,7 +255,7 @@ def pagode():
     z.lathe([(0, 3.32), (28.5, 3.32)], 48, V(.5, .47, .4), V(0, 0, -4), .14, smooth=False)
     hz = 3.3; r = 17.
     for t in range(7):
-        h = 9.2 * .9**t; b = .16 + t * .085; m = 5 if t < 3 else 4
+        z.g = (1, t / 8); h = 9.2 * .9**t; b = .16 + t * .085; m = 5 if t < 3 else 4
         for s in range(4):
             Rm = rot(UP, s * 1.5708)
             for k in range(m):
@@ -266,17 +268,18 @@ def pagode():
             if t > 0: z.box(c, (r * 1.8, .16, .2), Rm, GOLD * .7, c, b + .05, bev=.03)
         dach(V(0, 0, hz + h * .84), r * 1.34, h * .5, b + .055); hz += h * 1.02
         z.box(V(0, 0, hz - .2), (r * 1.62, r * 1.62, .5), np.eye(3), RED * .5, V(0, 0, hz - 6), b + .07, bev=.1); r *= .835
-    z.tube([(0, 0, hz - 1), (0, 0, hz + 15)], [.5, .08], 8, GOLD, V(0, 0, hz), .85, e=.2)
+    z.g = (1, 7 / 8); z.tube([(0, 0, hz - 1), (0, 0, hz + 15)], [.5, .08], 8, GOLD, V(0, 0, hz), .85, e=.2)
     for k in range(7): z.lathe([(1.7 - k * .17, 0), (1.85 - k * .18, .25), (1.7 - k * .17, .5)], 16, GOLD, V(0, 0, hz + 2), .86 + k * .012, c=V(0, 0, hz + 2 + k * 1.5), e=.25)
     z.blob(V(0, 0, hz + 15.5), .9, 2, GOLD, V(0, 0, hz + 15), .95, amp=0, e=2.5)
     for s in range(4):                                                          # Torii-Wege
         Rm = rot(UP, s * 1.5708)
         for k in range(5):
-            y = 50 + k * 9.5; sc = 1 + .08 * k; b = .1 + k * .09
+            z.g = (2, k / 8); y = 50 + k * 9.5; sc = 1 + .08 * k; b = .1 + k * .09
             for sx in (-1, 1): p = Rm @ V(sx * 4.2 * sc, y, -.6); z.tube([p, p + UP * 8.4 * sc + Rm @ V(-sx * .35, 0, 0)], .42, 10, RED, p, b); K.append([p[0], p[1], .7])
             c = Rm @ V(0, y, 6.3 * sc); z.box(c, (9.4 * sc, .5, .55), Rm, RED, c - UP * 6, b + .06, bev=.06)
             xs = np.linspace(-6.6, 6.6, 13) * sc; pts = [Rm @ V(x, y, 8.05 * sc + abs(x / 6.6 / sc)**2.4 * .9) for x in xs]
             for i in range(12): c = (pts[i] + pts[i+1]) / 2; d = pts[i+1] - pts[i]; A = norm(d); B = Rm @ V(0, 1, 0); z.box(c, (np.linalg.norm(d) * 1.03, 1.1, .75), np.stack([A, B, np.cross(A, B)], 1), lerp(V(.03, .03, .035), RED, .1), c - UP * 7, b + .07 + abs(i - 5.5) * .006, bev=.05)
+    z.g = (0, 0)
     for i in range(8): a = (i + .5) * .7854; p = V(math.cos(a) * 47, math.sin(a) * 47, 0); z.merge(bluetenbaum(0 if i % 4 == 0 else 1, seed=60 + i), rot(UP, i), p, .3, .95, 1.5); K.append([p[0], p[1], 1.2])
     return z, K
 
@@ -284,17 +287,18 @@ def ring():
     """Zerbrochener Ring, in dem eine Sonne haengt."""
     z = Netz(); K = []; R.seed(52); Rr = 46; c0 = V(0, 0, 38); n = 56
     for i in range(n):
-        a = -1.5708 + (i + .5) / n * 6.283; t = abs(i + .5 - n / 2) / (n / 2); d = V(math.cos(a), 0, math.sin(a)); off = d * (0 if i not in (30, 31, 32, 40) else u(4, 12)) + V(0, u(-3, 3), 0) * (i in (30, 31, 32, 40)); c = c0 + d * Rr + off
+        z.g = (1, i / n); a = -1.5708 + (i + .5) / n * 6.283; t = abs(i + .5 - n / 2) / (n / 2); d = V(math.cos(a), 0, math.sin(a)); off = d * (0 if i not in (30, 31, 32, 40) else u(4, 12)) + V(0, u(-3, 3), 0) * (i in (30, 31, 32, 40)); c = c0 + d * Rr + off
         M_ = np.stack([d, V(0, 1, 0), np.cross(d, V(0, 1, 0))], 1); b = .1 + (1 - t) * .6; w = 6.283 * Rr / n
         z.box(c, (8.5, 9, w * .97), M_, ASH * u(.9, 1.7), c + d * 18 + V(0, u(-20, 20), 0), b, bev=.45); z.box(c - d * 3.4, (3.4, 6.2, w * .8), M_, OBS * 2, c, b + .04, bev=.3)
         for sy in (-1, 1): z.box(c + V(0, sy * 4.55, 0), (3.6, .25, w * .42), M_, FIRE, c, b + .12, bev=.08, e=2.0 * (R.random() < .8)); z.box(c + V(0, sy * 4.4, 0) + d * 3, (.6, .4, w * .9), M_, FIRE, c, b + .13, bev=.05, e=1.1)
-    z.blob(c0, 13, 4, V(1, .35, .05), c0, .72, amp=.12, freq=2.4, e=3.2)
-    for i in range(60): v = norm(V(*np.random.normal(0, 1, 3))); z.blob(c0 + v * u(15, 21), u(.6, 2.6), 1, ASH, c0, .75 + u(0, .15), amp=.8, seed=i, flat=True)
+    z.g = (3, 0); z.blob(c0, 13, 4, V(1, .35, .05), c0, .72, amp=.12, freq=2.4, e=3.2)
+    for i in range(60): z.g = (4, i / 60); v = norm(V(*np.random.normal(0, 1, 3))); z.blob(c0 + v * u(15, 21), u(.6, 2.6), 1, ASH, c0, .75 + u(0, .15), amp=.8, seed=i, flat=True)
     for i in range(12):                                                         # Pfeiler im Kreis
-        a = i / 12 * 6.283 + .26; p = V(math.cos(a) * 62, math.sin(a) * 62, 0); h = u(18, 34); m = 5; K.append([p[0], p[1], 3.0])
+        z.g = (0, 0); a = i / 12 * 6.283 + .26; p = V(math.cos(a) * 62, math.sin(a) * 62, 0); h = u(18, 34); m = 5; K.append([p[0], p[1], 3.0])
         for k in range(m): c = p + UP * (h * (k + .5) / m - .5); s = 4.6 * (1 - k * .09); z.box(c, (s, s, h / m * .98), rot(UP, a + k * .12), ASH * u(.9, 1.6), c - UP * 12, .15 + k * .06 + u(0, .05), bev=.3); z.box(c, (s * 1.02, s * .22, h / m * .6), rot(UP, a + k * .12), FIRE, c, .3 + k * .06, bev=.05, e=1.8)
         z.crystal(p + UP * h, UP, 7, 2., 4, OBS * 2, .55, tip=.95, twist=a, e=(1.2, 0))
-        z.tube([p + UP * h * .82, (p + c0) / 2 + UP * 0, c0 + norm(p - c0) * 20], .22, 5, ASH * 2, p + UP * h * .8, .65) if i % 2 == 0 else None
+        z.g = (5, i / 12); z.tube([p + UP * h * .82, (p + c0) / 2 + UP * 0, c0 + norm(p - c0) * 20], .22, 5, ASH * 2, p + UP * h * .8, .65) if i % 2 == 0 else None
+    z.g = (0, 0)
     for i in range(40): a = i * 2.4; r = 12 + i * .95; c = V(math.cos(a) * r, math.sin(a) * r, -.25); z.box(c, (u(5, 8), u(5, 8), 1.), rot(UP, a), ASH * u(1, 2), c - UP * 4, u(.02, .2), bev=.12)
     return z, K
 
@@ -306,7 +310,7 @@ def nautilus():
         a = a0 + th[i]; d = V(math.cos(a), 0, math.sin(a)); r = rad[i] * .60 * k; c = Cc + d * rad[i] * 1.03; f = np.arange(S) / S * 6.283; rib = 1 + .045 * math.sin(i * 1.2566)
         return c + (np.cos(f)[:, None] * d + np.sin(f)[:, None] * V(0, 1.12, 0)) * r * rib, c
     for i in range(0, n - 1, seg):
-        e = min(n - 1, i + seg); rows = []; cols = []; em = []
+        z.g = (1, i / n); e = min(n - 1, i + seg); rows = []; cols = []; em = []
         for k in range(i, e + 1):
             p, c = ringp(k); rows.append(p); f = np.arange(S) / S * 6.283; m = ss(.15, .75, .5 + .5 * np.sin(th[k] * 9 + 1.6 * np.sin(f * 2)) * np.clip(np.cos(f) * 1.4 + .3, 0, 1)); cols.append(lerp(PEARL, STR, m[:, None])); em.append(np.full(S, .05) + .5 * (k == i))
         m = len(rows); inn = [ringp(k, .93)[0] for k in range(i, e + 1)]; v = np.vstack(rows + inn); f = []
@@ -315,12 +319,13 @@ def nautilus():
         if e == n - 1: b = (m-1)*S; f += [(b+j, b+(j+1) % S, b+m*S+(j+1) % S, b+m*S+j)[::-1] for j in range(S)]
         z.add(v, f, np.vstack(cols + [np.tile(V(.55, .45, .85), (m*S, 1))]), ringp(i)[1], .05 + .75 * i / n, e=np.concatenate(em + [np.full(m*S, .55)]))
     p, c = ringp(n - 1); d = norm(np.cross(p[0] - c, p[S//4] - c))
-    for i in range(14): a = i / 14 * 6.283; q = p[int(i / 14 * S)]; z.tube(bez(q, q - d * -9 + (q - c) * .3, q + d * 15 + (q - c) * .7 - UP * 3, 8), np.linspace(.8, .15, 8), 7, np.array([lerp(VIOL, MAG, t) for t in np.linspace(0, 1, 8)]), q, .82 + u(0, .08), e=np.linspace(.1, 1.3, 8), art=np.linspace(0, .7, 8))
+    for i in range(14): z.g = (2, i / 14); a = i / 14 * 6.283; q = p[int(i / 14 * S)]; z.tube(bez(q, q - d * -9 + (q - c) * .3, q + d * 15 + (q - c) * .7 - UP * 3, 8), np.linspace(.8, .15, 8), 7, np.array([lerp(VIOL, MAG, t) for t in np.linspace(0, 1, 8)]), q, .82 + u(0, .08), e=np.linspace(.1, 1.3, 8), art=np.linspace(0, .7, 8))
+    z.g = (0, 0)
     for i in range(16):
         a = i / 16 * 6.283 + .2; r = u(56, 72); p = V(math.cos(a) * r, math.sin(a) * r, 0)
         if i % 2: s = u(1.4, 2.6); t_ = Netz(); schirm(t_, V(0, 0, 0), 11, 5., 1, (0, 0), 0, ABYSS * 2, [TEAL, MAG, VIOL * 1.4][i % 3]); z.merge(t_, np.eye(3), p, .2 + u(0, .2), .95, s * .8); K.append([p[0], p[1], 1.4 * s])
         else: z.merge(koralle(1), rot(UP, a), p, .2, .8, u(4, 7))
-    for i in range(7): a = i * .9 + .4; p = V(math.cos(a) * 40, math.sin(a) * 34, 0); q = V(math.cos(a + 1.1) * 40, math.sin(a + 1.1) * 34, 0); m = (p + q) / 2 + UP * u(16, 30); z.tube(bez(p, m, q, 16), 1 + .25 * np.sin(np.arange(16) * 1.9), 8, lerp(MAG * .5, PEARL, u(0, .6)), p, .15 + i * .04, e=.12)
+    for i in range(7): z.g = (3, i / 7); a = i * .9 + .4; p = V(math.cos(a) * 40, math.sin(a) * 34, 0); q = V(math.cos(a + 1.1) * 40, math.sin(a + 1.1) * 34, 0); m = (p + q) / 2 + UP * u(16, 30); z.tube(bez(p, m, q, 16), 1 + .25 * np.sin(np.arange(16) * 1.9), 8, lerp(MAG * .5, PEARL, u(0, .6)), p, .15 + i * .04, e=.12)
     return z, K
 
 # ---------------------------------------------------------------- Tiere (Laenge entlang +Y)
@@ -386,6 +391,7 @@ G = {
 }
 def los(G):
     g = sys.argv[sys.argv.index("--") + 1]; start(); G[g]()
+    if "MARKEN" in os.environ: return
     for o in bpy.context.scene.objects: o.hide_render = False
     os.makedirs(os.path.join(ROOT, "blender", "szenen"), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, "blender", "szenen", g + ".blend"), compress=True)

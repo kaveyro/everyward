@@ -17,7 +17,7 @@ def flaeche(noten, seed, hell=.5, ob=7, tief=.12):
 def hall(x, sek=4., dunkel=3000, mix=.5, seed=1):
     r = np.random.default_rng(seed); n = int(sek * SR); q = np.arange(n) / SR; out = []
     for c in range(2):
-        ir = r.normal(size=n) * np.exp(-q * 6.9 / sek); F = np.fft.rfft(ir, N); F *= 1 / (1 + (np.fft.rfftfreq(N, 1 / SR) / dunkel)**2); F /= np.sqrt((np.abs(F)**2).mean()); out.append(np.fft.irfft(np.fft.rfft(x[:, c]) * F, N))
+        ir = r.normal(size=n) * np.exp(-q * 6.9 / sek); l = len(x); F = np.fft.rfft(ir, l); F *= 1 / (1 + (np.fft.rfftfreq(l, 1 / SR) / dunkel)**2); F /= np.sqrt((np.abs(F)**2).mean()); out.append(np.fft.irfft(np.fft.rfft(x[:, c]) * F, l))
     return x * (1 - mix) + np.stack(out, -1) * mix
 def toene(noten, seed, n, art, dauer=3.):
     r = np.random.default_rng(seed); out = np.zeros((N, 2)); q = np.arange(int(dauer * SR)) / SR
@@ -48,7 +48,75 @@ def welle():
     n = N; e = ls(0, .9, t)**2 * np.exp(-np.maximum(t - .9, 0) * 1.1); s = np.sin(2 * np.pi * np.cumsum(38 + 60 * np.exp(-np.maximum(t - .85, 0) * 5)) / SR) * np.exp(-np.maximum(t - .85, 0) * 1.6) * (t > .85)
     x = st(rausch(24, 80, 5000)) * e[:, None] * .5 + st(s) * .8 + .16 * np.roll(toene([62, 69, 74, 81, 86], 25, 5, "glas", 5), 0, 0) * 0; x[int(8 * SR):] = 0; return hall(x, 5, 3500, .35)[:int(9 * SR)]
 def schritt(): q = np.arange(int(.35 * SR)) / SR; return st(rausch(26, 200, 2600, q.size) * np.exp(-q * 26) * .6 + .5 * np.sin(2 * np.pi * 70 * q) * np.exp(-q * 30))
+# Die acht grossen Momente: ein Stueck je Bauwerk, Schlag fuer Schlag passend zu shaders/moment.gdshaderinc
+class Stueck:
+    def __init__(s, sek, seed): s.n = int(sek * SR); s.x = np.zeros((s.n + 12 * SR, 2)); s.r = np.random.default_rng(seed); s.t = np.arange(s.n) / SR; s.seed = seed
+    def setz(s, y, t0, g=1., pan=.5):
+        a = int(t0 * SR); y = y[:max(0, len(s.x) - a)]; s.x[a:a + len(y)] += (y * g)[:, None] * [min(1, 2 - 2 * pan), min(1, 2 * pan)] if y.ndim == 1 else y * g
+    def glas(s, m, t0, g=.2, d=5., pan=None): q = np.arange(int(d * SR)) / SR; fr = f(m); s.setz(sum(a * np.sin(2 * np.pi * fr * k * q) * np.exp(-q * c) for k, a, c in ((1, 1, 1.1), (2.76, .4, 2.2), (5.4, .2, 3.6), (8.93, .08, 6))) * (1 - np.exp(-q * 600)), t0, g, s.r.uniform(.1, .9) if pan is None else pan)
+    def zupf(s, m, t0, g=.2, d=3.): q = np.arange(int(d * SR)) / SR; fr = f(m); s.setz(sum(np.sin(2 * np.pi * fr * k * q) * np.exp(-q * (1.4 + k)) / k for k in range(1, 9)) * (1 - np.exp(-q * 400)), t0, g, s.r.uniform(.15, .85))
+    def wumms(s, t0, g=1., tief=34, d=5., rau=.35): q = np.arange(int(d * SR)) / SR; s.setz(np.sin(2 * np.pi * np.cumsum(tief + 90 * np.exp(-q * 16)) / SR) * np.exp(-q * 1.3) + rau * rausch(s.seed + int(t0 * 10), 40, 1400, q.size) * np.exp(-q * 4), t0, g)
+    def zug(s, t0, t1, lo, hi, g=.3, spitz=.5):      # Rauschen, das anschwillt und abebbt
+        n = int((t1 - t0) * SR); x = np.arange(n) / n; e = np.where(x < spitz, (x / spitz)**2, ((1 - x) / (1 - spitz))**1.6); r = rausch(s.seed + int(t0 * 7) + 90, lo, hi, n); s.setz(np.stack([r, np.roll(r, SR // 70)], -1) * e[:, None], t0, g)
+    def chor(s, noten, t0, t1, g=.3, hell=.45, an=2., ab=3., vib=0.):
+        n = int((t1 - t0) * SR); q = np.arange(n) / SR; e = np.minimum(1, q / an)**1.5 * np.minimum(1, (q[-1] - q) / ab)**1.2; y = np.zeros((n, 2))
+        for m in noten:
+            for v in range(4): fr = f(m) * 2**(s.r.normal(0, 6) / 1200); ph = 2 * np.pi * (fr * q + vib * np.sin(2 * np.pi * 5.1 * q + v) * fr / 900); pan = s.r.uniform(.1, .9); y += sum(np.sin(ph * k + s.r.uniform(0, 6)) * hell**(k - 1) / k for k in range(1, 7))[:, None] * [1 - pan, pan]
+        s.setz(y / len(noten) * e[:, None], t0, g * .35)
+    def fertig(s, sek=5, dunkel=4000, mix=.4): y = hall(s.x, sek, dunkel, mix)[:s.n + int(1.5 * SR)]; k = int(2.5 * SR); y[-k:] *= np.linspace(1, 0, k)[:, None]**1.5; return y
+def m0():                                                 # Kathedrale: Glas, das aufgeht, Nordlicht als Chor
+    s = Stueck(22, 101); s.zug(.4, 5, 900, 6000, .12, .8); s.chor([50, 57, 62], 1, 19, .5, .4, 5, 4); s.chor([69, 74, 76, 81], 5, 20, .55, .3, 4, 4, .5); s.wumms(4.6, .55, 40)
+    for i, m in enumerate([62, 69, 74, 76, 81, 86, 88, 93]): s.glas(m, 4.7 + i * .42, .30); s.glas(m, 17.0 + (7 - i) * .4, .2)
+    for i in range(46): s.glas(s.r.choice(P(81, 105)), s.r.uniform(1, 19), s.r.uniform(.02, .08), 3)
+    s.wumms(20.4, .4, 46); s.glas(50, 20.4, .35); return s.fertig(7, 7000, .5)
+def m1():                                                 # Pagode: ein Zupfton je Stockwerk, Gong, Bluetenwind
+    s = Stueck(24, 102); s.setz(sum(np.sin(2 * np.pi * 73.4 * k * s.t[:8 * SR]) * np.exp(-s.t[:8 * SR] * (.5 + .25 * k)) / k**.8 for k in (1, 2.02, 2.96, 4.1, 5.43)), .3, .15); s.zug(2, 19, 700, 4200, .16, .5); s.chor([50, 57, 62, 65], 2, 20, .5, .35, 4, 4); s.chor([69, 72, 77], 8, 20, .35, .25, 4, 4, .4)
+    for q in range(1, 8): s.zupf(62 + [0, 3, 5, 7, 10, 12, 15, 17][q], 1.6 + (7 - q) * .32, .34); s.zupf(74 + [0, 3, 5, 7, 10, 12, 15, 17][q], 1.7 + (7 - q) * .32, .16); s.wumms(18.9 + q * .55, .10 + .03 * q, 58, 1.6, .5); s.zupf(50 + [0, 3, 5, 7, 10, 12, 15, 17][q], 19.0 + q * .55, .30)
+    for i in range(40): s.zupf(s.r.choice(P(69, 90)), 5 + i * .32 + s.r.uniform(0, .1), s.r.uniform(.05, .14), 2)
+    return s.fertig(5, 5000, .42)
+def m2():                                                 # Sonne: Zittern, Stille, Knall, Feuer, Steine fallen zurueck
+    s = Stueck(25, 103); n = int(4.35 * SR); q = np.arange(n) / SR; s.setz(np.sin(2 * np.pi * np.cumsum(38 + 9 * q**2) / SR) * (q / 4.35)**1.5 * (.6 + .4 * np.sin(2 * np.pi * np.cumsum(3 + 2.2 * q**1.5) / SR)), 0, .7); s.zug(.2, 4.35, 200, 5000, .45, .97); s.chor([38, 39, 45], 1, 4.4, .5, .8, 3, .1)
+    s.wumms(4.4, 1.9, 26, 8, .9); s.zug(4.4, 9.5, 60, 3000, 1.0, .02); s.zug(4.6, 21, 30, 200, .7, .25); s.zug(6, 20, 1500, 7000, .10, .5); s.chor([38, 45, 50, 57], 5.4, 21, .85, .62, 2.5, 4); s.chor([62, 65, 69], 8, 20, .5, .45, 4, 4, .5)
+    for i in range(18): s.wumms(20.6 + i * .16 + s.r.uniform(0, .05), s.r.uniform(.12, .3), 60 + s.r.uniform(0, 30), .9, 1.1)
+    s.wumms(23.7, .9, 32, 3); return s.fertig(5, 2600, .35)
+def m3():                                                 # Schneckenhaus: Muschelhorn, das mit dem Entrollen tiefer und weiter wird
+    s = Stueck(26, 104); n = 17 * SR; q = np.arange(n) / SR; ho = 110 * 2**(np.interp(q, [0, 5, 10, 14, 17], [0, 7 / 12, 0, 0, -5 / 12])); ph = 2 * np.pi * np.cumsum(ho * (1 + .004 * np.sin(2 * np.pi * 4.6 * q))) / SR; s.setz(sum(np.sin(ph * k) * a for k, a in ((1, 1), (2, .5), (3, .34), (4, .16), (5, .1))) * np.minimum(1, q / 2.5) * np.minimum(1, (17 - q) / 4), 3, .34)
+    s.chor([38, 50, 53, 60], 1, 23, .5, .32, 5, 5); s.chor([65, 69, 77], 9, 21, .3, .25, 4, 5, .5); s.zug(1, 24, 60, 500, .32, .45)
+    for i in range(90): t0 = s.r.uniform(1.5, 23); d = .5; z = np.arange(int(d * SR)) / SR; fr = f(s.r.choice(P(72, 96))); s.setz(np.sin(2 * np.pi * np.cumsum(fr * (1 + .5 * z / d)) / SR) * np.exp(-z * 11) * (1 - np.exp(-z * 300)), t0, s.r.uniform(.03, .12), s.r.uniform(.1, .9))
+    s.wumms(23.9, .4, 38, 4, .2); return s.fertig(8, 2600, .55)
+def m4():                                                 # Glasgarten: hunderte Glastoene, Fluegelschlag
+    s = Stueck(24, 105); s.chor([57, 62, 69, 74], 1.5, 21, .45, .28, 4, 4); s.chor([77, 81, 86], 6, 20, .25, .2, 4, 4, .4)
+    for i in range(110): s.glas(s.r.choice(P(74, 105)), 1.9 + 4.2 * (i / 110)**.9, s.r.uniform(.03, .12), 2.5); s.glas(s.r.choice(P(69, 98)), 18.4 + 3.2 * (i / 110), s.r.uniform(.03, .10), 2)
+    for i in range(150): d = .16; z = np.arange(int(d * SR)) / SR; s.setz(rausch(300 + i % 9, 500, 3500, z.size) * np.sin(np.pi * z / d)**2, s.r.uniform(2.5, 19.5), s.r.uniform(.03, .12), s.r.uniform(.05, .95))
+    for i, m in enumerate([62, 65, 69, 74, 77, 81]): s.zupf(m, 6 + i * 1.7, .22); s.zupf(m + 12, 6.4 + i * 1.7, .12)
+    return s.fertig(5.5, 7500, .48)
+def m5():                                                 # Weltenbaum: Feuer, Stille, ein einzelner heller Ton, neues Laub
+    s = Stueck(25, 106); s.zug(2, 14, 300, 4500, .45, .35); s.zug(1, 15, 40, 220, .7, .4); s.wumms(2.6, .8, 34)
+    n = 13 * SR; q = np.arange(n) / SR; kn = (s.r.random(n) < 26 / SR) * s.r.uniform(.2, 1, n); s.setz(np.convolve(kn, np.exp(-np.arange(900) / 90) * s.r.normal(size=900), 'same') * np.sin(np.pi * q / 13), 2.5, .35)
+    s.chor([38, 45, 53, 57], 2, 14, .7, .6, 3, 3); d = 5 * SR; z = np.arange(d) / SR
+    for t0, m in ((5.2, 74), (8.6, 77), (12.4, 81)): fr = f(m) * (1 + .10 * np.sin(np.pi * np.clip(z / 1.6, 0, 1)) + .008 * np.sin(z * 36)); s.setz((np.sin(2 * np.pi * np.cumsum(fr) / SR) + .3 * np.sin(4 * np.pi * np.cumsum(fr) / SR)) * np.sin(np.pi * np.clip(z / 3.2, 0, 1))**1.4, t0, .22, .6)
+    s.chor([62, 65, 69, 74], 14.5, 24.5, .6, .3, 3, 3, .3)
+    for i in range(60): s.zupf(s.r.choice(P(74, 98)), 15 + 7.5 * (i / 60)**.8, s.r.uniform(.05, .16), 2)
+    return s.fertig(5, 3800, .42)
+def m6():                                                 # Leviathan: Herzschlag, berstender Boden, Bruellen
+    s = Stueck(27, 107)
+    for k in range(34):
+        t0 = k * 1.2566 / 2 + .3
+        if t0 < 25: s.wumms(t0, .34 * min(1, .4 + t0 / 5) * (1 if t0 < 20 else (25 - t0) / 5), 44, .6, .05)
+    s.zug(.2, 9, 30, 260, 1.1, .5); s.wumms(1.6, .7, 30); s.wumms(3.2, .5, 34)
+    for i in range(60): d = .12; z = np.arange(int(d * SR)) / SR; s.setz(rausch(400 + i % 7, 300, 2600, z.size) * np.exp(-z * 45), s.r.uniform(1.5, 8) if i < 36 else s.r.uniform(18.5, 25), s.r.uniform(.15, .5), s.r.uniform(.1, .9))
+    n = int(4.4 * SR); q = np.arange(n) / SR; e = np.minimum(1, q / .5) * np.clip((4.4 - q) / 2.4, 0, 1)**1.2; fr = np.interp(q, [0, .6, 1.6, 4.4], [48, 92, 78, 34]); ph = 2 * np.pi * np.cumsum(fr * (1 + .05 * np.sin(2 * np.pi * 23 * q))) / SR; roh = np.tanh(3 * sum(np.sin(ph * k + .3 * k) / k**.6 for k in range(1, 14))) * (.65 + .35 * np.sin(2 * np.pi * 29 * q)); s.setz((roh * .7 + 1.1 * rausch(777, 90, 1500, n)) * e, 7.6, 1.15); s.wumms(7.6, 1.2, 28, 4)
+    s.chor([26, 33, 38, 39], 2, 24, .85, .68, 5, 5); s.zug(12, 24, 40, 160, .5, .4); s.wumms(24.6, 1.1, 28, 4, .7); return s.fertig(6, 1900, .42)
+def m7():                                                 # Dreimaster: Eis bricht, dann Segel, Wind und ein Lied fuer die Fahrt
+    s = Stueck(44, 108); s.zug(.2, 2.7, 80, 1800, .8, .95); s.wumms(2.5, 1.5, 32, 6, .9); s.wumms(40.6, .9, 34, 4, .8)
+    for i in range(60): s.glas(s.r.choice(P(86, 110)), 2.5 + s.r.exponential(.7), s.r.uniform(.04, .16), 2)
+    for t0 in (4.4, 5.1, 5.7): n = SR; q = np.arange(n) / SR; s.setz(rausch(int(t0 * 10), 60, 900, n) * np.exp(-q * 9), t0, .8, s.r.uniform(.3, .7))
+    s.zug(4, 41, 180, 1600, .26, .4); s.chor([38, 45, 50, 57], 4, 39, .55, .4, 4, 5); s.chor([62, 69, 74], 14, 38, .32, .28, 6, 5, .4)
+    lied = [(62, 2), (69, 1), (67, 1), (65, 2), (62, 2), (60, 1), (62, 1), (65, 2), (67, 2), (69, 2), (74, 2), (72, 1), (69, 1), (67, 2), (65, 1), (67, 1), (62, 4)]; t0 = 7.
+    for m, l in lied: s.zupf(m, t0, .42, 4); s.zupf(m + 12, t0 + .02, .16, 3); s.zupf(m - 12, t0, .16, 4); t0 += l * 1.03
+    for i in range(12): n = int(1.6 * SR); q = np.arange(n) / SR; fr = np.interp(q, [0, .8, 1.6], [820, 1350, 900]) * (1 + .02 * np.sin(q * 60)); s.setz(np.sin(2 * np.pi * np.cumsum(fr) / SR) * np.sin(np.pi * q / 1.6)**2, 9 + i * 2.4 + s.r.uniform(0, 1), .05, s.r.uniform(.1, .9))
+    return s.fertig(6, 5000, .42)
 def schreib(fn):
     x = fn(); x = np.tanh(x / np.percentile(np.abs(x), 99.8) * .62); w = wave.open(os.path.join(OUT, fn.__name__ + ".wav"), "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x * 32000).astype("<i2").tobytes()); w.close(); print(fn.__name__, flush=True)
 WAHL = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-with ThreadPoolExecutor(8) as p: list(p.map(schreib, [f_ for f_ in [nord, ost, sued, west, nordost, suedost, suedwest, nordwest, leer, kosmos, innen, wind, welle, schritt] if not WAHL or f_.__name__ in WAHL]))
+with ThreadPoolExecutor(8) as p: list(p.map(schreib, [f_ for f_ in [nord, ost, sued, west, nordost, suedost, suedwest, nordwest, leer, kosmos, innen, wind, welle, schritt, m0, m1, m2, m3, m4, m5, m6, m7] if not WAHL or f_.__name__ in WAHL]))

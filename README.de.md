@@ -18,6 +18,7 @@ Jede Welt wird gemalt, während du hindurchgehst, Strich für Strich, jede in ih
 
 - **Acht Welten an einem Ort**, dazu der kleine Planet und die Hohlwelt. Keine Ladebildschirme dazwischen, keine Schnitte.
 - **Zehn Malstile**, von der Romantik bis zum Glasfenster, mit Strichen, die liegen bleiben, wenn du dich bewegst.
+- **Acht große Momente.** Kommst du an einem Bauwerk an, antwortet es: Die gefangene Sonne sprengt ihren Ring, der Leviathan steht auf, der Dreimaster setzt Segel und nimmt dich mit.
 - **Lebende Gemälde.** Tritt durch den Rahmen, und du stehst in der Landschaft.
 - **Ein Rundflug** von viereinhalb Minuten in einer einzigen Einstellung, mit eigener Musik.
 - **Alles aus Skripten.** Gelände, Modelle, Texturen, Musik: nichts Fremdes außer der Schrift.
@@ -67,6 +68,22 @@ Eine Richtung zählt, wenn du etwa eine Sekunde lang bis auf 17 Grad genau in si
 
 Fliegst du innen in die Sonne, stülpt sich die Welt nach außen und du stehst über dem Planeten.
 
+## Acht große Momente
+![Sechs der großen Momente](docs/moments.jpg)
+
+Geh oder flieg auf ein Bauwerk zu, und es erwacht, einmal je Ankunft und für etwa eine halbe Minute:
+
+- **Eiskathedrale:** Der Turm öffnet sich wie eine Blüte, das Nordlicht kommt zu ihm herunter, Mantas umkreisen ihn.
+- **Pagode:** Ein Stockwerk nach dem anderen hebt ab und dreht sich im Licht, der Wal schwimmt darum herum.
+- **Gefangene Sonne:** Sie sprengt ihren Ring, steigt frei auf und lässt die Trümmer um sich kreisen.
+- **Muschelpalast:** Das Schneckenhaus rollt sich zu einem Horn auf und ruft.
+- **Glasgarten:** Jede Scheibe wird zum Kranich und fliegt davon.
+- **Weltenbaum:** Die Krone geht in goldenem Feuer auf, ein Phönix steigt empor, junges Laub treibt grün.
+- **Leviathan:** Sein Herz fängt an zu schlagen, er steht auf und sieht dich an.
+- **Dreimaster:** Er segelt eine Runde über das Land. Tritt an Deck, wenn er zurück ist, dann fährt er noch einmal, mit dir und den Narwalen.
+
+Danach liegt jeder Stein wieder an seinem Platz. Geh weg und komm zurück, dann geschieht es noch einmal. In den Einstellungen lassen sich die Momente abschalten.
+
 ## Galerie
 ![Galerie](docs/gallery.jpg)
 
@@ -93,8 +110,8 @@ Der Fotomodus hält die Welt an und lässt die Kamera frei fliegen, mit Zoom und
 Beweg dich, und du übernimmst genau dort, wo die Kamera ist. Die Pfeiltasten (Controller: LB / RB) springen zwischen den Kapiteln, mit der Maus siehst du dich um, `Esc` bringt dich dorthin zurück, wo du gestartet bist. Entdeckungen zählt der Rundflug nicht.
 
 ## Starten
-- **Browser:** [kaveyro.github.io/everyward](https://kaveyro.github.io/everyward/?lang=de), 69 MB, am besten mit Tastatur, Maus und einer ordentlichen Grafikkarte. Handy und Tablet bekommen Touch-Steuerung und niedrige Grafik, geprüft ist das bisher nur auf einem nachgestellten Handy. Stockt es, hilft `G` oder `?quality=low` in der Adresse. Dort gibt es weniger Gras und keine Spiegelungen, Kontaktschatten und Nebelstrahlen aus dem Bildraum.
-- **Windows, volle Grafik:** [Everyward-windows.zip](https://github.com/kaveyro/everyward/releases/latest) (224 MB) laden, entpacken, `Everyward.exe` starten und mit `L` auf Deutsch umschalten. Installiert wird nichts. Nötig ist eine Grafikkarte mit Vulkan. Das Programm ist nicht signiert, deshalb kann Windows vor dem ersten Start warnen.
+- **Browser:** [kaveyro.github.io/everyward](https://kaveyro.github.io/everyward/?lang=de), 71 MB, am besten mit Tastatur, Maus und einer ordentlichen Grafikkarte. Handy und Tablet bekommen Touch-Steuerung und niedrige Grafik, geprüft ist das bisher nur auf einem nachgestellten Handy. Stockt es, hilft `G` oder `?quality=low` in der Adresse. Dort gibt es weniger Gras und keine Spiegelungen, Kontaktschatten und Nebelstrahlen aus dem Bildraum.
+- **Windows, volle Grafik:** [Everyward-windows.zip](https://github.com/kaveyro/everyward/releases/latest) (230 MB) laden, entpacken, `Everyward.exe` starten und mit `L` auf Deutsch umschalten. Installiert wird nichts. Nötig ist eine Grafikkarte mit Vulkan. Das Programm ist nicht signiert, deshalb kann Windows vor dem ersten Start warnen.
 - **Aus dem Quelltext:** Godot 4.8 nach `C:\Godot` legen und `Start Everyward.bat` doppelklicken.
 
 `T` startet den Rundflug, im Browser hat er auch einen eigenen Knopf auf der Startseite.
@@ -138,6 +155,7 @@ Godot 4.8 und Blender, sonst nichts. Gelände, Modelle, Texturen, Klang und Musi
 - `scripts/finger.gd`: Touch-Steuerung.
 - `scripts/menue.gd`: Menü, Atlas, Fotomodus und Vollbild, `scripts/zeile.gd` zeichnet eine Menüzeile, `scripts/atlaszeile.gd` eine Welt im Atlas, `scripts/einstellungen.gd` sichert Einstellungen und Entdeckungen in `user://everyward.cfg`.
 - `scripts/spieler.gd`: Bewegung, und wann eine Richtung als eindeutig gilt (`_richtung`).
+- `scripts/momente.gd`: die großen Momente, also wann sie beginnen, Licht, Ton, Tiere und die Fahrt auf dem Schiff. `shaders/moment.gdshaderinc` bewegt die Teile der Bauwerke, jedes trägt eine Marke für seine Gruppe.
 - `data/rundflug.json`: das Drehbuch des Rundflugs in Takten zu drei Sekunden: Kamerabahn, neue Welten, Tiere, Rahmen. `scripts/film.gd` spielt es ab, `blender/musik.py` komponiert die Musik aus derselben Datei.
 
 </details>
@@ -157,17 +175,18 @@ Der Browser rechnet mit Godots Compatibility-Renderer. Himmel, Dunst und Farben 
 <summary><b>Prüfen</b></summary>
 
 - `node tests/browser.mjs "http://localhost:8426/index.html?args=melden" --ablauf=tests/bedienung.mjs --vorab=tests/lauscher.js` bedient die Browserfassung in einem eigenen Chrome, ohne `--ablauf` misst es Ladezeit und Bildrate.
+- `tests/moment.mjs` beobachtet große Momente im Browser. Das Argument `moment=2-5` (oder `moment=alle`) reist hin und spielt sie ab.
 - `tests/finger.mjs` (mit `--handy --gross=844x390`) bedient die Touch-Steuerung auf einem nachgestellten Handy, `tests/sonder.mjs` prüft Hintergrund-Tab und verlorene Grafikkarte, beide über `--ablauf`.
 - `tests/streif.gd` nimmt zufällige Orte in allen Welten auf, `bash tests/punkte.sh` sucht darin schwarze Punkte.
 - `bash tests/browseralle.sh [Adresse]` führt alle Browsertests unsichtbar aus.
-- Kein Test berührt die echte Maus oder den Fokus: Godot-Tests laufen auf einem eigenen, unsichtbaren Desktop (`tests/abseits.ps1`), Browsertests spielen die Mauserfassung nur vor (`tests/mausattrappe.js`). `pwsh -File tests/mauswache.ps1 Programm Argumente` prüft das und bricht einen Test ab, der es doch tut.
+- Kein Test berührt die echte Maus oder den Fokus oder macht Geräusche: Godot-Tests laufen auf einem eigenen, unsichtbaren Desktop (`tests/abseits.ps1`), Browsertests spielen die Mauserfassung nur vor (`tests/mausattrappe.js`). `pwsh -File tests/mauswache.ps1 Programm Argumente` prüft das und bricht einen Test ab, der es doch tut.
 - `bash tests/menue.sh` bedient Menü, Atlas, Fotomodus, Rundflug, gemalte Welt, Galerie und lebende Gemälde mit echten Tasten und Mausklicks und reist zu jedem Ort.
 - `bash tests/durchgang.sh w1 e0 innen` geht durch Gemälde und zurück, macht Bilder und misst, wie stark sich das Bild am Rahmen ändert.
 - `bash tests/saal.sh alles bild:0,5.2,0,4` macht ein Bild in der Galerie, `tests/ruhe.gd` misst, wie stark die Pinselstriche beim Gehen flimmern.
 - `bash tests/web.sh` stellt beide Renderer in allen acht Welten nebeneinander.
 - `bash tests/bild.sh name:wahrheit,x,hoehe,z,blick,neigung` legt ein Bild in `shots/` ab und nennt Bildzeit und Dreiecke.
 - `bash tests/film.sh 0,1 4,5` nimmt Abschnitte des Rundflugs gleichzeitig als Entwurf auf, `bash tests/film.sh fertig` den ganzen Film. `python tests/flug.py` prüft Tempo, Drehung und Abstände der Kamerabahn, ohne das Spiel zu starten, `tests/takt.gd` misst Bildzeiten, `tests/punkte.sh` findet ungültige schwarze Pixel.
-- `bash tests/spiel.sh` spielt Gehen, Richtungswechsel, Flug, Innenwelt, Ausbruch und die begehbaren Bauwerke durch, in drei Teilen gleichzeitig.
+- `bash tests/spiel.sh` spielt Gehen, Richtungswechsel, Flug, Innenwelt, Ausbruch, die begehbaren Bauwerke, die großen Momente und die Fahrt auf dem Schiff durch, in acht Teilen gleichzeitig.
 
 </details>
 

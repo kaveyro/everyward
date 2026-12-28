@@ -40,8 +40,8 @@ func menue() -> void:
 	await warte(.3); await taste(KEY_ESCAPE); await warte(.3); await klick(Vector2(250, 262 + 78 * 5 + 37)); pruef("Maus: Einstellungen", m.seite == "einst"); await warte(.3); await foto("m_einst")
 	var E = m.Einst; var st: int = w.stufe; await taste(KEY_RIGHT); pruef("Grafikstufe weiter", w.stufe == (st + 1) % 3); await taste(KEY_LEFT); pruef("Grafikstufe zurueck", w.stufe == st)
 	for i in 3: await taste(KEY_DOWN)
-	await warte(.05); await taste(KEY_RIGHT); pruef("Sichtfeld", E.w.sicht == 76. and absf(s.kamera.fov - 76.) < .1); await klick(Vector2(676 + 1120 - 110 - 130, 262 + 62 * 9 + 31)); pruef("Lautstaerke mit der Maus", absf(E.w.laut - .5) < .06, "%.2f" % E.w.laut); var y := 262 + 62 * 10 + 31; await klick(Vector2(1500, y)); await warte(.2); pruef("Sprache", m.Texte.sprache == "de" and m.kopf.text == "Einstellungen"); await foto("m_einst_de"); await klick(Vector2(1500, y)); await warte(.2)
-	await klick(Vector2(800, 262 + 62 * 11 + 31)); pruef("Zuruecksetzen", E.w.sicht == 74. and E.w.laut == 1.)
+	await warte(.05); await taste(KEY_RIGHT); pruef("Sichtfeld", E.w.sicht == 76. and absf(s.kamera.fov - 76.) < .1); await klick(Vector2(676 + 1120 - 110 - 130, 262 + 59 * 10 + 31)); pruef("Lautstaerke mit der Maus", absf(E.w.laut - .5) < .06, "%.2f" % E.w.laut); var y := 262 + 59 * 11 + 31; await klick(Vector2(1500, y)); await warte(.2); pruef("Sprache", m.Texte.sprache == "de" and m.kopf.text == "Einstellungen"); await foto("m_einst_de"); await klick(Vector2(1500, y)); await warte(.2)
+	await klick(Vector2(800, 262 + 59 * 12 + 31)); pruef("Zuruecksetzen", E.w.sicht == 74. and E.w.laut == 1.)
 	for k in ["w0", "b0", "t0", "w1", "w5", "b5", "w7", "t7", "oben", "innen"]: E.funde[k] = true
 	await taste(KEY_M); await warte(.3); await foto("m_atlas")
 	for k in 6: rad(MOUSE_BUTTON_WHEEL_DOWN)

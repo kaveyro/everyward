@@ -2,6 +2,7 @@ shader_type spatial;
 // Alles, was auf dem Boden waechst, gebaut ist oder schwebt.
 render_mode skip_vertex_transform, cull_disabled, diffuse_burley;
 #include "welt.gdshaderinc"
+#include "moment.gdshaderinc"
 uniform int wahr = 0;            // zu welcher Wahrheit es gehoert
 uniform int klasse = 0;          // 0 Boden, 1 Bauwerk, 2 schwebend
 uniform float dauer = 2.4;
@@ -15,6 +16,7 @@ void vertex() { float la = 0.; vec2 lr = vec2(1., 0.);
 	float g = wuchs(p, wahr, dauer * (.8 + .5 * same)); vec3 v = VERTEX, n = NORMAL; float ar = UV2.y; art = ar > 1.5 ? int(ar + .5) : 0;
 	float s0 = clamp((g * 1.3 - CUSTOM0.w) / .3, 0., 1.), u = s0 - 1.; float s = klasse == 1 ? 1. + u * u * u : 1. + 2.7 * u * u * u + 1.7 * u * u;
 	v = CUSTOM0.xyz + (v - CUSTOM0.xyz) * s; glut = s0 * (1. - s0) * 4.;
+	if (klasse == 1 && int(mom.w + .5) == wahr && mom.w > -.5 && distance(p, mom.xy) < 60.) moment(wahr, mom.z, UV, art, CUSTOM0.xyz, CUSTOM0.w, v, n, glut);
 	if (g <= .001) v = vec3(0.);
 	float wi = ar < 1.01 ? ar : (art == 3 ? .18 : 0.); float ph = same * 6.28;
 	vec3 wl = B * v;
@@ -69,6 +71,7 @@ void fragment() {
 	if (wahr == 4 && art != 5) {                                          // Glas und Tau: schillernder Rand
 		float blau = smoothstep(.05, .22, c.b - c.r) * float(art == 0 || UV2.y < 1.01) * step(float(art), 1.); vec3 sch = .5 + .5 * cos(6.28 * (dot(normalize(N), VIEW) * 1.3 + vec3(.0, .33, .67)) + lf.y * .4); em += (sch * rim * .55 + vec3(.25, .8, .75) * (.04 + .08 * (1. - ao))) * blau; ro = mix(ro, .10, blau); SPECULAR = .6; if (art != 3) { BACKLIGHT = c * .55; em += vec3(.6, .8, .8) * rim * .10; }
 	}
+	if (wahr == 5 && klasse == 1 && art == 3 && mom.w > 4.5 && mom.w < 5.5) { float neu = smoothstep(13., 16., mom.z) * (1. - smoothstep(20.5, 24.6, mom.z)); c = mix(c, vec3(.10, .42, .05) * (.35 + 1.6 * dot(c, vec3(.4))), neu); }      // junges Laub nach dem Feuer
 	if (wahr == 5) { if (art == 3) BACKLIGHT = c * 1.15; else if (art == 0) { float r = texture(rausch_tex, vec2(lf.x + lf.z, lf.y * .22) / 2.6).r; c *= .55 + .9 * r; ro = .82; BACKLIGHT = c * .5 * step(.01, e + UV2.y); } }
 	if (wahr == 6 && art != 6) {
 		float dk = smoothstep(.12, .04, max(c.r, max(c.g, c.b))), r = texture(rausch_tex, vec2(lf.x + lf.z, lf.y) / 5. + same).g, pu = .55 + .45 * sin(TIME * 1.1 - lf.y * .6 + same * 15.); if (art == 0) em += lava((1. - smoothstep(0., .045, r)) * dk * pu * .7 * smoothstep(7., 0., lf.y)); ro = mix(.55, .32, dk);

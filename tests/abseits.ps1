@@ -18,5 +18,6 @@ public static class Abseits {
     IntPtr j = CreateJobObjectW(IntPtr.Zero, null); AssignProcessToJobObject(j, i.p); ResumeThread(i.t);      // Zeitgrenze trifft auch Kindprozesse
     int c = 124; if (WaitForSingleObject(i.p, (uint)sek * 1000) == 0) GetExitCodeProcess(i.p, out c); else TerminateJobObject(j, 124); CloseDesktop(d); return c; } }
 '@
-$z = ($args[1..($args.Count - 1)] | ForEach-Object { if ("$_" -match '[\s"&]') { '"' + ("$_" -replace '"', '\"') + '"' } else { "$_" } }) -join ' '
+$teile = @($args[1..($args.Count - 1)]); if ("$($teile[0])" -match 'godot|everyward') { $teile = @($teile[0], '--audio-driver', 'Dummy') + @($teile | Select-Object -Skip 1) }      # Tests bleiben stumm
+$z = ($teile | ForEach-Object { if ("$_" -match '[\s"&]') { '"' + ("$_" -replace '"', '\"') + '"' } else { "$_" } }) -join ' '
 [Environment]::CurrentDirectory = (Get-Location).Path; exit [Abseits]::Lauf($z, [int]$args[0])

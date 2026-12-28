@@ -18,6 +18,7 @@ Every world is painted while you walk through it, stroke by stroke, each in its 
 
 - **Eight worlds in one place**, plus the little planet and the hollow world. No loading screens between them, no cuts.
 - **Ten styles of painting**, from Romanticism to stained glass, with strokes that stay where they are when you move.
+- **Eight great moments.** Arrive at a landmark and it answers: the captured sun bursts its ring, the leviathan gets up, the three-master sets sail and takes you along.
 - **Living paintings.** Step through the frame and you are standing in the landscape.
 - **A guided tour** of four and a half minutes in a single take, with its own score.
 - **Everything made by scripts.** Terrain, models, textures, music: no third-party assets except the typeface.
@@ -67,6 +68,22 @@ A direction counts once you have moved towards it for about a second, within 17 
 
 Fly into the sun on the inside and the world turns itself inside out, leaving you high above the planet.
 
+## Eight great moments
+![Six of the great moments](docs/moments.jpg)
+
+Walk or fly towards a landmark and it wakes up, once per arrival, for about half a minute:
+
+- **Ice cathedral:** the spire opens like a flower and the northern lights come down to it, mantas circle the tower.
+- **Pagoda:** its storeys lift off one after another and turn in the light, the whale swims around them.
+- **Captured sun:** it breaks its ring, rises free and orbits itself with the pieces.
+- **Seashell palace:** the shell uncoils into a horn and calls.
+- **Glass garden:** every pane becomes a crane and flies off.
+- **World tree:** the crown goes up in golden fire, a phoenix rises, new leaves sprout green.
+- **Leviathan:** its heart starts beating, it stands up and looks at you.
+- **Three-master:** it sets sail for a round over the land. Step on deck when it is back and it sails again, with you and the narwhals.
+
+Afterwards every stone is back in its place. Go away and come back, and it happens again. The settings can switch the moments off.
+
 ## Gallery
 ![Gallery](docs/gallery.jpg)
 
@@ -93,8 +110,8 @@ Photo mode freezes the world and lets the camera fly freely, with zoom and tilt.
 Move and you take over right where the camera is. The arrow keys (controller: LB / RB) jump between chapters, the mouse looks around, `Esc` brings you back to where you started. The tour does not count as discovering anything.
 
 ## Getting started
-- **Browser:** [kaveyro.github.io/everyward](https://kaveyro.github.io/everyward/), 69 MB, best with a keyboard, a mouse and a decent graphics card. Phones and tablets get touch controls and low graphics; so far this has only been tested on an emulated phone. If it stutters, press `G` or add `?quality=low` to the address. This version has less grass and no screen-space reflections, ambient occlusion or volumetric fog.
-- **Windows, full graphics:** download [Everyward-windows.zip](https://github.com/kaveyro/everyward/releases/latest) (224 MB), unpack, start `Everyward.exe`. Nothing is installed. It needs a graphics card with Vulkan. The program is not signed, so Windows may warn before the first start.
+- **Browser:** [kaveyro.github.io/everyward](https://kaveyro.github.io/everyward/), 71 MB, best with a keyboard, a mouse and a decent graphics card. Phones and tablets get touch controls and low graphics; so far this has only been tested on an emulated phone. If it stutters, press `G` or add `?quality=low` to the address. This version has less grass and no screen-space reflections, ambient occlusion or volumetric fog.
+- **Windows, full graphics:** download [Everyward-windows.zip](https://github.com/kaveyro/everyward/releases/latest) (230 MB), unpack, start `Everyward.exe`. Nothing is installed. It needs a graphics card with Vulkan. The program is not signed, so Windows may warn before the first start.
 - **From source:** put Godot 4.8 into `C:\Godot` and double-click `Start Everyward.bat`.
 
 Press `T` for the guided tour, in the browser it also has its own button on the start page.
@@ -130,6 +147,7 @@ Godot 4.8 and Blender, nothing else. Terrain, models, textures, sound and music 
 - `blender/wesen.py`, `wesen2.py`, `kit.py`: all models in three levels of detail. Every branch and stone carries its pivot and time of birth, ambient occlusion is baked in Cycles. `bash blender/wesen.sh baum bau` builds single groups and also writes `blender/szenen/*.blend` for viewing, which are not in this repository.
 - `blender/texturen.py`, `blender/klang.py`: ground layers, leaf cards, soundscapes.
 - `shaders/welt.gdshaderinc`: the rules of the world. `wahrheit()` tells which truth holds at a place, `biege()` bends the plane into the planet or the hollow world. `scripts/welt.gd` computes the same height for the player, so always change both.
+- `scripts/momente.gd`: the great moments, when they begin, their light, sound and animals, and the ride on the ship. `shaders/moment.gdshaderinc` moves the parts of the landmarks; each part carries a mark saying which group it belongs to.
 - `data/rundflug.json`: the script of the tour, in bars of three seconds: camera path, new worlds, animals, frames. `scripts/film.gd` plays it, `blender/musik.py` composes the score from the same file.
 - `scripts/spieler.gd`: movement, and when a direction counts. `scripts/texte.gd`: all visible texts in English and German.
 - `shaders/malen.gdshaderinc`: the painted world, a pass over the finished image. Strokes sit in a grid fixed to the world, so they stay in place when you walk. They follow the edges of what they depict, carry two colours on their bristles and catch the light; on Windows a finer layer paints the details. `malen.gdshader` uses it on Windows, `malen_web.gdshader` in the browser.
@@ -154,11 +172,12 @@ The browser uses Godot's Compatibility renderer. Sky, haze and colours come from
 <details>
 <summary><b>Tests</b></summary>
 
-- `bash tests/spiel.sh` plays through walking, changing direction, flight, the inside, the way out and the walkable landmarks, in three parallel parts.
+- `bash tests/spiel.sh` plays through walking, changing direction, flight, the inside, the way out, the walkable landmarks, the great moments and the ride on the ship, in eight parallel parts.
+- `tests/moment.mjs` watches great moments in the browser. The argument `moment=2-5` (or `moment=alle`) travels there and plays them.
 - `tests/finger.mjs` (with `--handy --gross=844x390`) operates the touch controls on an emulated phone, `tests/sonder.mjs` checks the background tab and a lost graphics card, both through `--ablauf`.
 - `tests/streif.gd` takes pictures at random places in every world, `bash tests/punkte.sh` finds black pixels in them.
 - `bash tests/browseralle.sh [address]` runs all browser tests, invisibly.
-- No test touches the real mouse or keyboard focus: Godot tests run on a hidden desktop of their own (`tests/abseits.ps1`), browser tests only pretend to capture the pointer (`tests/mausattrappe.js`). `pwsh -File tests/mauswache.ps1 program arguments` verifies that and aborts a test that does.
+- No test touches the real mouse or keyboard focus or makes a sound: Godot tests run on a hidden desktop of their own (`tests/abseits.ps1`), browser tests only pretend to capture the pointer (`tests/mausattrappe.js`). `pwsh -File tests/mauswache.ps1 program arguments` verifies that and aborts a test that does.
 - `bash tests/menue.sh` operates the menu, atlas, photo mode, tour, painted world, gallery and living paintings with real key presses and mouse clicks, and travels to every place.
 - `bash tests/bild.sh name:truth,x,height,z,yaw,pitch` renders a picture into `shots/`, `bash tests/web.sh` puts both renderers side by side in all eight worlds.
 - `bash tests/durchgang.sh w1 e0 innen` walks through paintings and back, takes pictures and measures how much the image changes at the frame.

@@ -2,7 +2,7 @@
 import bpy, numpy as np, os, math, random
 from mathutils import noise, Vector
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(ROOT, "data", "netze"); os.makedirs(DATA, exist_ok=True)
+DATA = os.environ.get("NETZE") or os.path.join(ROOT, "data", "netze"); os.makedirs(DATA, exist_ok=True)
 V = lambda *a: np.array(a, float)
 UP = V(0, 0, 1)
 def norm(v): return v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-9)
@@ -19,12 +19,12 @@ def rnd3(p, s=1.): return noise.noise(Vector(p) * s)
 
 class Netz:
     """Sonderwerte in 'art': 0..1 Wiegen im Wind, 2 Fall (Wasser/Lava), 3 Blattkarte, 4 Puls (Qualle), 5 Scheibe."""
-    def __init__(s): s.v, s.c, s.p, s.uv, s.e, s.n, s.f, s.sm, s.k = [], [], [], [], [], [], [], [], 0
+    def __init__(s): s.v, s.c, s.p, s.uv, s.e, s.n, s.f, s.sm, s.k = [], [], [], [], [], [], [], [], 0; s.g = (0, 0)      # g: Marke (Gruppe, Lage in der Gruppe 0..1), daran erkennt shaders/moment.gdshaderinc die Teile eines Bauwerks
     def add(s, v, f, col, piv, birth, e=0., art=0., smooth=True, uv=None, n=None):
         v = np.asarray(v, float); m = len(v)
         full = lambda a, w: np.broadcast_to(np.asarray(a, float).reshape(-1, w) if np.ndim(a) else np.full((1, w), a, float), (m, w)).copy()
         s.v.append(v); s.c.append(full(col, 3)); s.p.append(np.hstack([full(piv, 3), full(birth, 1)]))
-        s.e.append(np.hstack([full(e, 1), full(art, 1)])); s.uv.append(np.zeros((m, 2)) if uv is None else uv)
+        s.e.append(np.hstack([full(e, 1), full(art, 1)])); s.uv.append(np.tile(np.asarray(s.g, float), (m, 1)) if uv is None else uv)
         s.n.append(np.zeros((m, 3)) if n is None else n)
         s.f += [tuple(int(i) + s.k for i in q) for q in f]; s.sm += [smooth] * len(f); s.k += m
     def merge(s, o, M=np.eye(3), t=V(0, 0, 0), b0=0., b1=1., scale=1.):
@@ -122,7 +122,8 @@ class Netz:
     def tris(s): return sum(len(f) - 2 for f in s.f)
 
 def bau(name, nz, x=0., ao=True, dist=4., boden=True):
-    """Netz nach Blender, Umgebungslicht in Cycles backen, fuer Godot schreiben."""
+    """Netz nach Blender, Umgebungslicht in Cycles backen, fuer Godot schreiben. Mit MARKEN=1 in der Umgebung bleibt alles, wie es ist, nur die Marken werden neu geschrieben."""
+    marken = "MARKEN" in os.environ; ao = ao and not marken
     me = bpy.data.meshes.new(name); v = np.vstack(nz.v)
     me.from_pydata(v.tolist(), [], nz.f); me.polygons.foreach_set("use_smooth", nz.sm)
     P, C, E, UVs, NN = np.vstack(nz.p), np.vstack(nz.c), np.vstack(nz.e), np.vstack(nz.uv), np.vstack(nz.n)
@@ -152,6 +153,10 @@ def bau(name, nz, x=0., ao=True, dist=4., boden=True):
     inv = inv.ravel(); vi = lv[first]; idx = inv[li].reshape(-1, 3)[:, ::-1]
     sw = lambda a: np.stack([a[:, 0], a[:, 2], -a[:, 1]], -1)
     col = np.hstack([np.sqrt(np.clip(C[vi], 0, 1)), np.clip(A[vi], 0, 1)[:, None]])
+    if marken:
+        pf = os.path.join(DATA, name + ".netz"); alt = open(pf, "rb").read(); nv, ni = np.frombuffer(alt, np.int32, 2); av = np.frombuffer(alt, np.float32, nv * 3, 8).reshape(-1, 3)
+        if nv != len(vi) or ni != idx.size or np.abs(av - sw(v[vi])).max() > 1e-3: raise SystemExit(f"NETZ {name}: Form weicht ab, error {nv} {len(vi)}")
+        o = 8 + nv * 40; open(pf, "wb").write(alt[:o] + UVs[vi].astype(np.float32).tobytes() + alt[o + nv * 8:]); print(f"NETZ {name}: Marken {sorted(set(np.round(UVs[vi][:, 0][E[vi][:, 1] < 1.5]).astype(int)))}", flush=True); return ob
     with open(os.path.join(DATA, name + ".netz"), "wb") as fh:
         np.array([len(vi), idx.size], np.int32).tofile(fh)
         for a in (sw(v[vi]), sw(ln[first]), col, UVs[vi], E[vi], np.hstack([sw(P[vi, :3]), P[vi, 3:]])): a.astype(np.float32).tofile(fh)

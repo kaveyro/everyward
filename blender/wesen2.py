@@ -164,6 +164,7 @@ KOL2 = {}
 def glasgarten():
     z = Netz(); K = []; R.seed(80); MESS = V(.62, .78, .74)
     def kuppel(c, r, sub, b0, dicke, voll):
+        z.g = (1, 0)
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r); bm.verts.ensure_lookup_table()
         for e in bm.edges:
             a, b = [V(*v.co) for v in e.verts]; m = (a + b) / 2
@@ -174,8 +175,8 @@ def glasgarten():
         for i, f in enumerate(bm.faces):
             p = np.array([v.co[:] for v in f.verts]); m = p.mean(0)
             if m[2] < .02 * r or (m[2] < .33 * r and min(abs(m[0]), abs(m[1])) < .19 * r) or R.random() > voll: continue
-            z.add((m + (p - m) * .95) + c, [(0, 1, 2)], [V(.45, 1, .85), V(1, .62, .8), V(.6, .85, 1), V(1, .92, .65)][int(rnd3(m, .05) * 6 + 40 + i % 2) % 4], c + m * 1.5, b0 + .3 + .4 * m[2] / r + u(0, .08), e=.42, art=5., smooth=False)
-        bm.free()
+            z.g = (2, (i * .618034) % 1); z.add((m + (p - m) * .95) + c, [(0, 1, 2)], [V(.45, 1, .85), V(1, .62, .8), V(.6, .85, 1), V(1, .92, .65)][int(rnd3(m, .05) * 6 + 40 + i % 2) % 4], c + m * 1.5, b0 + .3 + .4 * m[2] / r + u(0, .08), e=.42, art=5., smooth=False)
+        bm.free(); z.g = (0, 0)
     kuppel(V(0,0,0), 44, 3, .1, .42, .46)
     for i in range(4): a = .7854 + i * 1.5708; c = kreis(a, 63); kuppel(c, 13, 2, .3 + i * .05, .22, .55); z.merge(gloeckchen(0), rot(UP, a), c, .4, .95, 2.4); K.append([c[0], c[1], 1.5])
     z.merge(glasweide(0, H=5.6), np.eye(3), V(0,0,0), .15, 1., 2.7); K.append([0, 0, 2.3])
@@ -202,7 +203,8 @@ def weltenbaum():
         f = i / 119; a = f * 6.283 * 2.6; c0 = np.array([np.interp(f * 40 + 1, st[:, 2], st[:, j]) for j in (0, 1)] + [f * 40 + .4]); r = np.interp(f * 40, st[:, 2], 7.2 * (1 - .52 * t) + 7 * np.exp(-t * 8)) + 1.5; c = c0 + kreis(a, r); z.box(c, (3.6, 1.15, .26), rot(UP, a), OCKER * u(.55, .85), c + kreis(a, 7), .2 + f * .4, bev=.05)
         if i % 5 == 0: o = c + kreis(a, 1.5); z.tube([o, o + UP * 1.7], .06, 5, RINDE, o, .25 + f * .4); z.blob(o + UP * 1.95, .3, 1, V(1, .6, .2), o, .28 + f * .4, amp=0, e=3.)
     for i in range(4): f = .32 + i * .2; a = i * 2.1; c = V(*[np.interp(f * 40, st[:, 2], st[:, j]) for j in (0, 1)], f * 40 + .2) + kreis(a, 9.5); z.lathe([(0, .3), (4.2, .3), (4.4, 0), (2.5, -1.2), (.6, -2.2)], 18, OCKER * .6, c, .35 + i * .08, c=c, smooth=False); z.tube([c - UP * 2, c - kreis(a, 5, 6)], .3, 6, RINDE, c, .33 + i * .08); z.box(c + UP * 1.7, (3.2, 3.2, 2.8), rot(UP, a), OCKER * .8, c, .4 + i * .08, bev=.1); z.lathe([(3.2, 3.), (2., 4.), (.1, 5.6)], 6, ROT * .7, c, .45 + i * .08, c=c, smooth=False); [z.add([c + rot(UP, a + w * 1.5708) @ V(x, 1.64, h_) for x, h_ in ((-.45, 1.2), (.45, 1.2), (.45, 2.4), (-.45, 2.4))], [(0, 1, 2, 3)], V(1, .62, .22), c, .5 + i * .08, e=1.6, art=0., smooth=False) for w in range(4)]
-    for i in range(90): p, d, b = R.choice(ends); o = p + V(u(-5, 5), u(-5, 5), -2.5); L = u(3, 13); g = u(.5, 1.0); z.tube([o, o - UP * L], .035, 3, RINDE, o, .8); z.lathe(np.array([(.2, .9), (.75, .5), (.85, -.3), (.4, -.9)]) * g, 9, np.array([V(1, .4, .08), V(1, .5, .12), V(1, .6, .2), V(1, .75, .35)]), o, .85, c=o - UP * L, e=[.8, 1.3, 1.9, 2.4], art=.2)
+    for i in range(90): z.g = (3, i / 90); p, d, b = R.choice(ends); o = p + V(u(-5, 5), u(-5, 5), -2.5); L = u(3, 13); g = u(.5, 1.0); z.tube([o, o - UP * L], .035, 3, RINDE, o, .8); z.lathe(np.array([(.2, .9), (.75, .5), (.85, -.3), (.4, -.9)]) * g, 9, np.array([V(1, .4, .08), V(1, .5, .12), V(1, .6, .2), V(1, .75, .35)]), o, .85, c=o - UP * L, e=[.8, 1.3, 1.9, 2.4], art=.2)
+    z.g = (0, 0)
     for i in range(18): a = i / 18 * 6.283; p = kreis(a, 60, -1); h = u(3, 6); z.box(p + UP * h * .5, (1.8, 1.2, h), rot(UP, a) @ rot(V(1, 0, 0), u(-.12, .12)), OCKER * u(.6, .9), p - UP * 4, .05 + i * .015, bev=.2); K.append([p[0], p[1], 1.2])
     return z, K
 
@@ -210,34 +212,35 @@ def gerippe():
     """Leviathan: durch den Brustkorb fuehrt ein Weg, darin haengt sein Herz."""
     z = Netz(); K = []; R.seed(84); n = 58; t = np.linspace(0, 1, n); sp = np.stack([5 * np.sin(t * 5), lerp(78, -82, t), 3 + 27 * np.sin(np.pi * np.clip(t * .92 + .10, 0, 1))**.9 - 4 * ss(.75, 1, t)], -1); D = norm(np.gradient(sp, axis=0))
     for i in range(1, n):                                                       # Wirbel
-        f = t[i]; g = lerp(2.4, .7, abs(f - .35) * 1.5) * (1 if f < .7 else lerp(1, .5, (f - .7) / .3)); U, W, d = frame(D[i]); M_ = np.stack([U, W, d], 1); b = .08 + f * .5; up = norm(UP - d * d[2])
+        z.g = (1, t[i]); f = t[i]; g = lerp(2.4, .7, abs(f - .35) * 1.5) * (1 if f < .7 else lerp(1, .5, (f - .7) / .3)); U, W, d = frame(D[i]); M_ = np.stack([U, W, d], 1); b = .08 + f * .5; up = norm(UP - d * d[2])
         z.lathe(np.array([(.0, -.85), (1.05, -.85), (.72, -.4), (.72, .4), (1.05, .85), (0, .85)]) * g, 12, KNOCHEN * u(.8, 1.1), sp[i] - UP * 12, b, c=sp[i], R=M_, smooth=False); s_ = norm(np.cross(up, d))
         z.tube(bez(sp[i] + up * g * .6, sp[i] + up * g * 1.8, sp[i] + up * g * 3. - d * g * 1.3, 4), np.array([.55, .42, .3, .12]) * g, 6, KNOCHEN, sp[i], b + .03)
         for s in (-1, 1): z.tube([sp[i] + s_ * s * g * .6, sp[i] + s_ * s * g * 2.2 + up * g * .3], np.array([.42, .16]) * g, 5, KNOCHEN * .9, sp[i], b + .03)
     for i in range(17):                                                         # Rippen
-        f = .13 + i * .032; j = f * (n - 1); c = np.array([np.interp(j, np.arange(n), sp[:, k]) for k in range(3)]); w = 17 * math.sin(math.pi * (i + 2.2) / 20)**.7; b = .2 + f * .5
+        f = .13 + i * .032; z.g = (1, f); j = f * (n - 1); c = np.array([np.interp(j, np.arange(n), sp[:, k]) for k in range(3)]); w = 17 * math.sin(math.pi * (i + 2.2) / 20)**.7; b = .2 + f * .5
         for s in (-1, 1):
             br = (i, s) in ((5, 1), (11, -1), (12, -1)); e_ = V(c[0] + s * w * .62, c[1] - 3, -1.2); p1 = c + V(s * w * 1.05, 0, 3); p2 = V(c[0] + s * w * 1.5, c[1] - 1, c[2] * .42); T_ = np.linspace(0, .55 if br else 1, 16)[:, None]; P_ = (1-T_)**3 * c + 3*(1-T_)**2*T_ * p1 + 3*(1-T_)*T_**2 * p2 + T_**3 * e_
             z.tube(P_, 1.05 * (1 - .55 * T_[:, 0]) * (1 + .1 * np.sin(T_[:, 0] * 14)), 9, lerp(KNOCHEN, KNOCHEN * .55, T_), c, b); 
             if not br: K.append([e_[0], e_[1], 1.])
-    H0 = sp[0]; ob = Netz()                                                     # Schaedel, nach +Y
+    H0 = sp[0]; ob = Netz(); ob.g = (2, 0)                                                     # Schaedel, nach +Y
     pr = [(-3, 4.2, 3.8, 1.5), (2, 7.6, 6.2, 2.), (7, 8.6, 6.6, 1.8), (12, 6.8, 4.9, .9), (18, 5.2, 3.3, .1), (25, 4.2, 2.4, -.4), (32, 3., 1.7, -.8), (36.5, 1., .7, -1)]; kk = np.array(pr); yy = np.linspace(-3, 36.5, 34)
     loft(ob, [(y, *[np.interp(y, kk[:, 0], kk[:, i]) for i in (1, 2, 3)]) for y in yy], 26, lambda y, a: KNOCHEN * (.85 + .2 * math.sin(y * 2.1 + a * 3)) * (1 if math.sin(a) > -.6 else .5), shape=lambda a: 1 + .13 * np.cos(a * 4))
     for s in (-1, 1):
-        ob.blob(V(s*6.6, 7.2, 2.6), 2.7, 3, V(.01, .005, .008), V(0,0,0), 0., amp=.1); ob.blob(V(s*7.6, 7.6, 2.7), .95, 2, V(1, .12, .1), V(0,0,0), 0., amp=0, e=3.)
-        ob.tube(bez(V(s*5.5, -1, 4.5), V(s*13, -7, 11), V(s*11, -21, 9), 12), np.linspace(1.5, .12, 12), 9, KNOCHEN * .8, V(0,0,0), 0.); ob.tube(bez(V(s*6.6, 1, -3), V(s*5.8, 18, -8.5), V(s*1.2, 34, -8), 14), np.linspace(1.6, .7, 14), 9, KNOCHEN * .9, V(0,0,0), 0.)
-        for i in range(13): f = i / 12; y = lerp(10, 34.5, f); w = np.interp(y, kk[:, 0], kk[:, 1]) * .86; ob.crystal(V(s*w, y, np.interp(y, kk[:, 0], kk[:, 3] - kk[:, 2]) + .7), V(s*.12, .1, -1), u(2., 3.6), .42, 6, V(.8, .74, .62), 0., tip=.9); wu = np.interp(f, [0, 1], [6.0, 1.8]); ob.crystal(V(s*wu, y - .8, lerp(-6.2, -7.2, f)), V(0, 0, 1), u(1.4, 2.6), .36, 6, V(.8, .74, .62), 0., tip=.9)
+        ob.g = (2, 0); ob.blob(V(s*6.6, 7.2, 2.6), 2.7, 3, V(.01, .005, .008), V(0,0,0), 0., amp=.1); ob.blob(V(s*7.6, 7.6, 2.7), .95, 2, V(1, .12, .1), V(0,0,0), 0., amp=0, e=3.)
+        ob.tube(bez(V(s*5.5, -1, 4.5), V(s*13, -7, 11), V(s*11, -21, 9), 12), np.linspace(1.5, .12, 12), 9, KNOCHEN * .8, V(0,0,0), 0.); ob.g = (4, 0); ob.tube(bez(V(s*6.6, 1, -3), V(s*5.8, 18, -8.5), V(s*1.2, 34, -8), 14), np.linspace(1.6, .7, 14), 9, KNOCHEN * .9, V(0,0,0), 0.)
+        for i in range(13): ob.g = (2, 0); f = i / 12; y = lerp(10, 34.5, f); w = np.interp(y, kk[:, 0], kk[:, 1]) * .86; ob.crystal(V(s*w, y, np.interp(y, kk[:, 0], kk[:, 3] - kk[:, 2]) + .7), V(s*.12, .1, -1), u(2., 3.6), .42, 6, V(.8, .74, .62), 0., tip=.9); wu = np.interp(f, [0, 1], [6.0, 1.8]); ob.g = (4, 0); ob.crystal(V(s*wu, y - .8, lerp(-6.2, -7.2, f)), V(0, 0, 1), u(1.4, 2.6), .36, 6, V(.8, .74, .62), 0., tip=.9)
     z.merge(ob, rot(V(1, 0, 0), -.20) , H0 + V(0, 2, 3.0), .1, .1, 1.0); z.p[-1]
     for p in z.p[-len(ob.p):]: p[:, :3] = H0; p[:, 3] = .12
     K += [[0, 92, 6.5], [-6, 106, 2.5], [6, 106, 2.5]]
-    hc = V(1.5, 26, 17); z.blob(hc, 4.6, 4, V(1, .06, .10), hc, .75, amp=.32, freq=1.5, seed=3, e=1.7, squash=(1, 1.1, 1.25), art=0.)
+    hc = V(1.5, 26, 17); z.g = (3, 0); z.blob(hc, 4.6, 4, V(1, .06, .10), hc, .75, amp=.32, freq=1.5, seed=3, e=1.7, squash=(1, 1.1, 1.25), art=0.)
     for i in range(16): d = norm(V(*np.random.normal(0, 1, 3))); q = hc + d * 4; e_ = hc + V(d[0] * 13, d[1] * 16, abs(d[2]) * 11 + 1); z.tube(bez(q, q + d * 6 + V(u(-3, 3), u(-3, 3), 0), e_, 9), np.linspace(.62, .10, 9), 6, lerp(V(1, .08, .1), KRIM * .5, np.linspace(0, 1, 9)[:, None]), q, .8, e=np.linspace(1.4, .3, 9))
+    z.g = (0, 0)
     for i in range(34): a = i * 2.4; r = 26 + i * 1.1; p = kreis(a, r); z.merge(roehren(1), rot(UP, i), p, .3, .9, u(.9, 2.1)) if i % 3 else z.merge(raucher(1), rot(UP, i), kreis(a, r + 8), .2, .85, u(.5, .95))
     return z, K
 
 def schiff():
     """Ein Dreimaster, im Kamm einer gefrorenen Welle gefangen."""
-    z = Netz(); K = []; R.seed(86); T_ = Netz(); n = 34; S = 20; ys = np.linspace(-32, 32, n)
+    z = Netz(); K = []; R.seed(86); T_ = Netz(); T_.g = (1, 0); n = 34; S = 20; ys = np.linspace(-32, 32, n)
     br = lambda y: 6.8 * (1 - max(0, (y - 6) / 27)**2.1) * (1 - .22 * max(0, (-y - 12) / 20)) + .12; so = lambda y: 1.2 + 5.5 * max(0, (y - 12) / 20)**2.4 + 1.5 * max(0, (-y - 22) / 10)**2; dk = lambda y: 8.6 + 2.6 * max(0, (y - 14) / 18)**1.6 + 3.8 * ss(-17, -20, y)
     ro, cc = [], []
     for y in ys:
@@ -257,7 +260,7 @@ def schiff():
             for a in range(N2 + 1):
                 for b in range(N1 + 1): fx, fz = b / N1 * 2 - 1, a / N2; vs.append((fx * w_ * lerp(.92, 1.04, fz), y + .4 + 3.0 * math.sin(math.pi * min(1, fz * .85 + .1)) * (1 - fx**2 * .75), lerp(Z0, Z1, fz) + .6 * fx**2 * fz)); cs.append(lerp(V(.55, .6, .85), V(.30, .30, .62), fz * .6 + .3 * abs(fx)))
             fs = [(a*(N1+1)+b, a*(N1+1)+b+1, (a+1)*(N1+1)+b+1, (a+1)*(N1+1)+b) for a in range(N2) for b in range(N1) if not (rnd3((a * .13 + m * 3, b * .11, k * 5.), 1.3) > .40 - .17 * (a / N2) and a > 3)]
-            T_.add(vs, fs, np.array(cs), V(0, y, Z0), .52 + k * .08, e=.16, art=.05)
+            T_.g = (2, (m * 3 + k) / 9); T_.add(vs, fs, np.array(cs), V(0, y, Z0), .52 + k * .08, e=.16, art=.05); T_.g = (1, 0)
         for s in (-1, 1):
             for k in range(4): T_.tube([(s * br(y - 3 + k * 2), y - 3 + k * 2, dk(y) + 1), (0, y - .8, 8 + h * .66)], .05, 3, HOLZ * 2.5, V(0, y, 9), .55)
     for i in range(26): y = u(-28, 26); x = u(-5, 5); L = u(.8, 3); T_.crystal(V(R.choice((-1, 1)) * br(y), y, dk(y) + u(-4, .5)), V(0, 0, -1), L, .16, 5, FROST, .6, tip=.95, e=(.1, .5))
@@ -270,10 +273,11 @@ def schiff():
         for j in range(B_ + 1):
             t = j / B_; H_ = 7 + 40 * hf; k = rnd3((x * .07, t * 4, 0)); w = t * 2.55; y = -44 + 74 * t**.75 - (30 * hf * max(0., t - .70) / .30)**1. * 1.0 * (t > .70) + dreh * 22; zz = H_ * (t**2.4 if t < .80 else .8**2.4 + (t - .80) * 1.7 - 4.2 * (t - .80)**2) + 1.8 * k * t - 1.6
             vs.append((x + 4 * k, y, zz)); cs.append(lerp(lerp(INDIGO * 1.6, V(.16, .3, .75), t), V(.75, .85, 1), ss(.8, 1, t + k * .2))); em.append(.05 + .5 * ss(.86, 1, t))
-    z.add(vs, [(i*(B_+1)+j, i*(B_+1)+j+1, (i+1)*(B_+1)+j+1, (i+1)*(B_+1)+j) for i in range(A_) for j in range(B_)], np.array(cs), V(0, -30, -3), .02, e=np.array(em))
+    z.g = (3, 0); z.add(vs, [(i*(B_+1)+j, i*(B_+1)+j+1, (i+1)*(B_+1)+j+1, (i+1)*(B_+1)+j) for i in range(A_) for j in range(B_)], np.array(cs), V(0, -30, -3), .02, e=np.array(em))
     W_ = np.array(vs).reshape(A_ + 1, B_ + 1, 3)
-    for i in range(150): a = R.randrange(3, A_ - 3); p = W_[a, B_]; L = u(1.2, 5.5); z.crystal(p + V(0, 1, 0), norm(V(u(-.4, .4), -.6, u(-1.1, -.1))), L, L * .13, 5, V(.75, .86, 1), .1 + u(0, .2), tip=.9, e=(.15, .7))
-    for i in range(70): a = R.randrange(4, A_ - 4); p = W_[a, B_] + V(u(-5, 5), u(-15, 3), u(-6, 9)); z.blob(p, u(.15, .75), 1, V(.7, .8, 1), p, .3 + u(0, .3), amp=.1, e=.6)
+    for i in range(150): z.g = (4, i / 150); a = R.randrange(3, A_ - 3); p = W_[a, B_]; L = u(1.2, 5.5); z.crystal(p + V(0, 1, 0), norm(V(u(-.4, .4), -.6, u(-1.1, -.1))), L, L * .13, 5, V(.75, .86, 1), .1 + u(0, .2), tip=.9, e=(.15, .7))
+    for i in range(70): z.g = (4, i / 70); a = R.randrange(4, A_ - 4); p = W_[a, B_] + V(u(-5, 5), u(-15, 3), u(-6, 9)); z.blob(p, u(.15, .75), 1, V(.7, .8, 1), p, .3 + u(0, .3), amp=.1, e=.6)
+    z.g = (0, 0)
     for x in np.arange(-34, 35, 7.5): K += [[x, -6, 6], [x, 6, 6]]
     for i in range(20): a = i * 2.4; r = u(52, 74); p = kreis(a, r); z.merge(fontaene(1), rot(UP, i), p, .2, .8, u(.5, 1.)) if i % 2 else z.merge(frostfarn(0), rot(UP, i), p, .2, .8, u(1., 2.2))
     return z, K

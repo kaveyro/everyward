@@ -56,6 +56,7 @@ var reihe := 0
 var spieler: Node3D
 var hud: CanvasLayer
 var film: Node
+var momente: Node3D                 # die grossen Momente der Bauwerke
 var menue: CanvasLayer
 var ziel := Vector2.INF              # Wegmarke im Kompass
 var sonne: DirectionalLight3D
@@ -137,6 +138,7 @@ func _ready() -> void:
 	menue = preload("res://scripts/menue.gd").new(); menue.welt = self; add_child(menue)
 	finger = preload("res://scripts/finger.gd").new(); finger.welt = self; add_child(finger)
 	galerie = preload("res://scripts/galerie.gd").new(); galerie.welt = self; add_child(galerie); malstil = clampi(Einst.w.malen, -1, 10)
+	momente = preload("res://scripts/momente.gd").new(); momente.welt = self; add_child(momente)
 	setze_stufe(stufe)
 	for x in a:
 		if x.begins_with("stil="): malstil = clampi(int(x.substr(5)), -1, 10)
@@ -201,6 +203,7 @@ func setze_stufe(n: int) -> void:
 	stufe = n; var an: float = [.3, .6, 1.][n]; weite = [.5, .72, 1.][n]
 	gras.multimesh.visible_instance_count = int(gras.multimesh.instance_count * an)
 	for x in luft_mm: x.multimesh.visible_instance_count = int(x.multimesh.instance_count * sqrt(an))
+	momente.stufe(an)
 	RenderingServer.directional_shadow_atlas_set_size([1536, 2048, 4096][n], true); sonne.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if n == 0 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	var v := get_viewport(); v.scaling_3d_scale = [.6, .8, 1.][n]; v.msaa_3d = Viewport.MSAA_DISABLED if n == 0 else Viewport.MSAA_2X
 	for k in kacheln: k.lod = -1
@@ -249,7 +252,7 @@ func _fund(k: String) -> void:
 
 func versetze(z: int) -> void:                     # 0-7 zum Bauwerk dieser Welt, 8 hinauf, 9 hinein. Die Welt entfaltet sich dann vom Ankunftsort aus.
 	if galerie.durch.tor != null: galerie.durch.tor_weg()
-	var s := spieler; film.stopp(); innen = false; s.tempo = Vector3.ZERO; s.ladung = Vector2.ZERO; s.wahl = -1; s.wahl_t = 0.; s.tauch = 0.; s.ausbruch = 0.; s.gleissen = 0.; s.roll = 0.
+	momente.halt(); momente.war.clear(); var s := spieler; film.stopp(); innen = false; s.tempo = Vector3.ZERO; s.ladung = Vector2.ZERO; s.wahl = -1; s.wahl_t = 0.; s.tauch = 0.; s.ausbruch = 0.; s.gleissen = 0.; s.roll = 0.
 	if z >= 8:
 		if jetzt == LEER: rufe(1, Vector2(s.position.x, s.position.z))
 		innen = z == 9; s.fliegt = true; s.am_boden = false; s.position.y = 640. if z == 8 else 70.; s.neig = -1.42 if z == 8 else .35; k_ist = krumm_ziel(); return
@@ -263,7 +266,7 @@ func versetze(z: int) -> void:                     # 0-7 zum Bauwerk dieser Welt
 	s.fliegt = false; s.am_boden = true; s.gier = -atan2(r.x, -r.y); s.neig = .06; s.position = Vector3(p.x, 0, p.y); k_ist = krumm_ziel(); rufe(z, p); s.position.y = maxf(hoehe(p), 0.) + s.AUGE
 
 func stell_dich(a: Dictionary) -> void:             # genau die Ansicht eines Gemaeldes (data/galerie/ansichten.json) oder eines eigenen Fotos
-	var s := spieler; s.tempo = Vector3.ZERO; s.ladung = Vector2.ZERO; s.wahl = -1; s.wahl_t = 0.; s.tauch = 0.; s.ausbruch = 0.; s.gleissen = 0.; s.roll = 0.; if not film.an: tier_ab.fill(0.)
+	momente.halt(); var s := spieler; s.tempo = Vector3.ZERO; s.ladung = Vector2.ZERO; s.wahl = -1; s.wahl_t = 0.; s.tauch = 0.; s.ausbruch = 0.; s.gleissen = 0.; s.roll = 0.; if not film.an: tier_ab.fill(0.)
 	var i := int(a.w); wellen = []; grundw = i; jetzt = i; innen = a.get("innen", false); stimm = _eins(i); stimm2 = _eins(i - 4); leer = 1. - stimm.dot(Vector4.ONE) - stimm2.dot(Vector4.ONE); h_alt = stimm; h_neu = stimm; h_alt2 = stimm2; h_neu2 = stimm2; h_lauf = 1.
 	s.position = Vector3(a.p[0], a.p[1], a.p[2]); s.gier = a.gier; s.neig = a.neig; zeit = a.zeit; tier_mitte = Vector3(a.m[0], a.m[1], a.m[2]) if a.has("m") else Vector3(a.p[0], clampf(a.p[1] - 25., 0., 110.), a.p[2])
 	s.fliegt = innen or s.position.y > hoehe(Vector2(s.position.x, s.position.z)) + 3.5; s.am_boden = not s.fliegt; k_ist = krumm_ziel(); innen_wert = clampf(-k_ist * R_PLANET, 0., 1.); kosmos = innen_wert * .85 if innen else smoothstep(170., 520., s.position.y)
@@ -292,6 +295,7 @@ func beginne_neu() -> void:                        # leeres Papier, die Entdecku
 	film.stopp(); leere(); hud.gesehen = {}
 	hud.ansage(Texte.t("name"), Texte.t("motto"), Color(.24, .26, .32), Texte.t("los"), 8.)
 func leere() -> void:
+	momente.halt(); momente.war.clear()
 	wellen = []; grundw = LEER; jetzt = LEER; innen = false; stimm = Vector4.ZERO; stimm2 = Vector4.ZERO; h_alt = Vector4.ZERO; h_neu = Vector4.ZERO; h_alt2 = Vector4.ZERO; h_neu2 = Vector4.ZERO; h_lauf = 1.; kosmos = 0.; for i in 8: tier_da[i] = 0.
 	var s := spieler; s.position = Vector3(0, hoehe(Vector2.ZERO) + s.AUGE, 0); s.tempo = Vector3.ZERO; s.ladung = Vector2.ZERO; s.wahl = -1; s.wahl_t = 0.; s.gier = 0.; s.neig = .03; s.fliegt = false; s.am_boden = true; s.ausbruch = 0.; s.gleissen = 0.; k_ist = krumm_ziel(); leer = 1.
 
@@ -308,7 +312,7 @@ func _process(dt: float) -> void:
 	k_ist = lerpf(k_ist, z, 1. - exp(-dt * (1.15 if absf(d) > .0008 else 2.2))); innen_wert = clampf(-k_ist * R_PLANET, 0., 1.)
 	var y: float = spieler.position.y; var kz := 0. if innen else smoothstep(170., 520., y); kosmos = lerpf(kosmos, maxf(kz, innen_wert * .85), 1. - exp(-dt * 2.))
 	stimm = stimm.lerp(_eins(jetzt), 1. - exp(-dt * .9)); stimm2 = stimm2.lerp(_eins(jetzt - 4), 1. - exp(-dt * .9)); leer = 1. - stimm.dot(Vector4.ONE) - stimm2.dot(Vector4.ONE); blitz = maxf(blitz - dt * .8, 0.)
-	h_lauf = minf(h_lauf + dt / 5.5, 1.); lebe(dt); _mischen(dt); _entdecken()
+	h_lauf = minf(h_lauf + dt / 5.5, 1.); momente.pflege(dt); lebe(dt); _mischen(dt); _entdecken()
 
 func lebe(dt: float) -> void:                       # alles, was sich bewegt, auch hinter einem Gemaelde
 	drift += (Vector3(1.6, -1.7, .7) * stimm.x + Vector3(1.9, -.9, 1.1) * stimm.y + Vector3(.7, 2.1, .3) * stimm.z + Vector3(.15, .16, .1) * stimm.w
@@ -343,7 +347,7 @@ func _stimmung(_dt: float) -> void:
 	var oben := Vector3(spieler.position.x, R_PLANET, spieler.position.z); herz.position = oben; herzlicht.position = oben
 	kranz.visible = kosmos > .45 and not innen; var rp := 1. / maxf(k_ist, 1e-5); kranz.position = Vector3(oben.x, -rp, oben.z); kranz.scale = Vector3.ONE * rp / R_PLANET
 	m_kranz.set_shader_parameter("sonne", s); m_kranz.set_shader_parameter("mitte", kranz.position); m_kranz.set_shader_parameter("ra", 380. * rp / R_PLANET); m_kranz.set_shader_parameter("ri", rp + 6.)
-	var tint := Color(1., .86, .68).lerp(FARBE[jetzt], .18); herzlicht.light_color = tint
+	var tint := Color(1., .86, .68).lerp(FARBE[jetzt], .18); herzlicht.light_color = tint; momente.licht()
 	env.ambient_light_energy = lerpf(um, 1.0 - .35 * stimm.x, maxf(kk, innen_wert)); env.ambient_light_sky_contribution = 1. - maxf(kk * .7, innen_wert * .8)
 	env.ambient_light_color = Color(.42, .47, .66).lerp(FARBE[jetzt] * .6, innen_wert * .6)
 	env.fog_density = ne * (1. - maxf(kosmos, innen_wert * .8)); env.volumetric_fog_density = du * (1. - maxf(kosmos, innen_wert))
@@ -554,20 +558,20 @@ func _tiere() -> void:
 		tiere.append({"m": m, "n": l})
 
 func _klang() -> void:
-	for n in ["nord", "ost", "sued", "west", "nordost", "suedost", "suedwest", "nordwest", "leer", "kosmos", "innen", "wind", "welle", "schritt"]:
-		var p := AudioStreamPlayer.new(); var s: AudioStream; var ogg: String = daten + n + ".ogg"; var endlos: bool = n not in ["welle", "schritt"]
+	for n in ["nord", "ost", "sued", "west", "nordost", "suedost", "suedwest", "nordwest", "leer", "kosmos", "innen", "wind", "welle", "schritt", "m0", "m1", "m2", "m3", "m4", "m5", "m6", "m7"]:
+		var p := AudioStreamPlayer.new(); var s: AudioStream; var ogg: String = daten + n + ".ogg"; var endlos: bool = n not in ["welle", "schritt"] and not n[1].is_valid_int()
 		if FileAccess.file_exists(ogg): var o := AudioStreamOggVorbis.load_from_buffer(FileAccess.get_file_as_bytes(ogg)); o.loop = endlos; s = o
 		else:
 			var q: AudioStreamWAV = load("res://data/klang/%s.wav" % n).duplicate(); s = q
 			if endlos: q.loop_mode = AudioStreamWAV.LOOP_FORWARD; q.loop_end = int(q.get_length() * q.mix_rate)
-		p.stream = s; p.volume_db = -60. if n not in ["welle", "schritt"] else [-3., -20.][int(n == "schritt")]; add_child(p); toene[n] = p
-		if n not in ["welle", "schritt"]: p.play()
+		p.stream = s; p.volume_db = -60. if endlos else -1. if n[1].is_valid_int() else [-3., -20.][int(n == "schritt")]; add_child(p); toene[n] = p
+		if endlos: p.play()
 	var d := PackedByteArray(); d.resize(66150)
 	for i in 33075:      # Glocke fuer Entdeckungen: drei Toene nacheinander
 		var x := 0.; for k in 3: var q: float = i / 22050. - k * .13; if q > 0.: x += sin(TAU * q * [523.25, 783.99, 1174.66][k]) * exp(-q * 4.5) * minf(q * 300., 1.) * .22 + sin(TAU * q * [523.25, 783.99, 1174.66][k] * 2.76) * exp(-q * 11.) * .05
 		d.encode_s16(i * 2, int(clampf(x * minf((33075 - i) / 3000., 1.), -1., 1.) * 32000.))
 	var g := AudioStreamWAV.new(); g.format = AudioStreamWAV.FORMAT_16_BITS; g.mix_rate = 22050; g.data = d; var gp := AudioStreamPlayer.new(); gp.stream = g; gp.volume_db = -9.; add_child(gp); toene["fund"] = gp
-	for n in toene: toene[n].process_mode = Node.PROCESS_MODE_ALWAYS      # klingt im Menue leise weiter
+	for n in toene: if not n[1].is_valid_int(): toene[n].process_mode = Node.PROCESS_MODE_ALWAYS      # klingt im Menue leise weiter
 
 # ------------------------------------------------------------------ Pflege
 func _wahr_in(c: Vector2, rad: float) -> Array:      # welche Wahrheiten in einem Kreis vorkommen
@@ -632,6 +636,7 @@ func _tiere_pflegen(dt: float) -> void:
 			6: _bahn(mitte, t.n[0], -uhr * .035 + 2.4, 150., 58. + 8. * sin(uhr * .17), 1.7, true)
 			7:                                             # Narwale springen durch die Luft wie durch Wellen
 				for i in t.n.size(): var u: float = uhr * .075 + i * .11 + .16 * sin(i * 3.7); _bahn(mitte, t.n[i], u, 112. + 30. * sin(i * 2.1), 46. + 13. * sin(i * 1.9) + 15. * sin(u * 7. + i), 2.1 + .5 * sin(i * 4.1), false, .62 * cos(u * 7. + i))
+		momente.tiere(w, t.n)
 
 func _bahn(mitte: Vector3, n: Node3D, u: float, r: float, y: float, s: float, zurueck := false, steig := 0.) -> void:
 	var p := mitte + Vector3(cos(u) * r, y, sin(u) * r); n.transform = Transform3D(Basis.looking_at(Vector3(-sin(u), .06 * sin(u * 3.) + steig, cos(u)) * (-1. if zurueck else 1.), Vector3.UP).rotated(Vector3(-sin(u), 0, cos(u)), .1).scaled(Vector3.ONE * s), p)
@@ -650,6 +655,7 @@ func grund(p: Vector3) -> float:
 			var g: float = s.s * LUFTMASS[4]; if Vector2(p.x, p.z).distance_to(s.jetzt) < 11.5 * g and p.y > s.y: h = maxf(h, s.y + 1.3 * g)
 	elif jetzt == 5 or jetzt == 7:
 		for b in bauten:
+			if jetzt == 7 and momente.laeuft(7) and b.jetzt.distance_to(momente.ort) < 9.: h = maxf(h, momente.deck(p)); continue      # es faehrt gerade
 			var q: Vector2 = Vector2(p.x, p.z) - b.jetzt; if b.n[jetzt] == null or q.length_squared() > 1800. or gilt(b.jetzt, jetzt) < .9: continue
 			var o := hoehe(b.jetzt) - .1; h = maxf(h, o + (_treppe(q, p.y - o) if jetzt == 5 else _deck(q.rotated(DREH[7]), p.y - o)))
 	return h
@@ -682,7 +688,7 @@ func schieb(p: Vector3) -> Vector3:                 # Staemme und Pfeiler sind f
 			var m: Vector2 = k.pos + Vector2(s.x, s.y); var d := q - m; var r: float = s.z + .35
 			if d.length_squared() < r * r: q = m + d.normalized() * r
 	for b in bauten:
-		var c: Vector2 = b.jetzt; if b.n[w] == null or q.distance_squared_to(c) > 14000.: continue
+		var c: Vector2 = b.jetzt; if b.n[w] == null or q.distance_squared_to(c) > 14000. or momente.laeuft(6) and momente.t > 3. and momente.t < 24.5: continue
 		if w == 5 and q.distance_squared_to(c) < 400.:     # der Stamm wird nach oben duenner
 			var m := stamm_bei(p.y - 1.7 - g); var mi := c + Vector2(m.x, m.y); var d := q - mi; if p.y - g < 46. and d.length() < m.z + .35: q = mi + d.normalized() * (m.z + .35)
 		if p.y > 32. or (w >= 4 and p.y - g > 9.): continue
@@ -690,4 +696,4 @@ func schieb(p: Vector3) -> Vector3:                 # Staemme und Pfeiler sind f
 			if w == 5 and s[2] > 5.: continue
 			var m := c + Vector2(s[0], -s[1]).rotated(-DREH[w]); var d := q - m; var r: float = s[2] + .35
 			if d.length_squared() < r * r: q = m + d.normalized() * r
-	return Vector3(q.x, p.y, q.y)
+	return momente.reling(Vector3(q.x, p.y, q.y))
