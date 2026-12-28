@@ -108,7 +108,8 @@ func oeffne() -> void:
 	if welt.menue.offen: welt.menue.schliesse()
 	if sv == null: _baue()
 	sanft = false; durch.auf(); kamera.near = .01; kamera.far = 60.; sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; an = true; visible = true; auf_t = Time.get_ticks_msec(); t_auf = 0.; hinein = null; get_tree().paused = true; get_viewport().disable_3d = true; welt.hud.visible = false; ort = Vector3(0, 1.7, 5.2); tempo = Vector2.ZERO; neig = 0.; gier = 0.
-	if welt.jetzt < 8: var r: Vector2 = welt.RICHT[welt.jetzt]; ort = Vector3(-r.x * 3.6, 1.7, -r.y * 3.6); gier = -atan2(r.x, -r.y)      # Blick auf die Wand der Welt, aus der man kommt
+	var von: int = welt.jetzt; if von > 7: for k in Einst.funde: if k[0] == "w": von = int(k.substr(1))      # vom leeren Papier aus: die zuletzt entdeckte Welt
+	if von < 8: var r: Vector2 = welt.RICHT[von]; ort = Vector3(-r.x * 3.6, 1.7, -r.y * 3.6); gier = -atan2(r.x, -r.y)      # Blick auf die Wand der Welt, aus der man kommt
 	ordne(); welt.menue.fange()
 func ordne() -> void:                              # jedes Bild, wie es den Entdeckungen nach aussehen muss
 	var f: Array = Einst.fotos

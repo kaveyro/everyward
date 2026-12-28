@@ -143,6 +143,7 @@ func _ready() -> void:
 	for x in a:
 		if x.begins_with("stil="): malstil = clampi(int(x.substr(5)), -1, 10)
 		if x == "galerie": galerie.oeffne.call_deferred()
+		if x.begins_with("karte="): zeige_karte(x.substr(6))
 		if x == "gang": galerie.probe.call_deferred()
 		if x.begins_with("tempo="): Engine.time_scale = float(x.substr(6))      # fuer web/shader.mjs
 		if x == "film": film.start()
@@ -272,6 +273,18 @@ func stell_dich(a: Dictionary) -> void:             # genau die Ansicht eines Ge
 	s.fliegt = innen or s.position.y > hoehe(Vector2(s.position.x, s.position.z)) + 3.5; s.am_boden = not s.fliegt; k_ist = krumm_ziel(); innen_wert = clampf(-k_ist * R_PLANET, 0., 1.); kosmos = innen_wert * .85 if innen else smoothstep(170., 520., s.position.y)
 	for k in 8: tier_da[k] = 1. if k == i else 0.
 
+# Ansichtskarte: eine Ansicht als Zahlenreihe in der Adresse (#v=...), im Browser und mit  -- karte=...  am PC
+func karte() -> String:
+	var k: Camera3D = spieler.kamera; var p := k.global_position; var r := k.global_rotation; var z := [p.x, p.y, p.z, r.y, r.x, k.fov, fposmod(zeit, 36000.), tier_mitte.x, tier_mitte.y, tier_mitte.z]; var g := [.1, .1, .1, .001, .001, .1, .1, 1., 1., 1.]
+	return "%d,%d,%d," % [jetzt, malstil, int(innen)] + ",".join(range(10).map(func(i): return str(snappedf(z[i], g[i]))))
+func zeige_karte(t: String) -> bool:                # was in der Adresse steht, kann jeder geschrieben haben: nur Zahlen, nur in Grenzen
+	var v := t.split_floats(","); if v.size() != 13: return false
+	for x in v: if not is_finite(x) or absf(x) > 1e6: return false
+	var w := clampi(int(v[0]), 0, LEER); malstil = clampi(int(v[1]), -1, 10); var p := Vector3(v[3], 0, v[5]); p.y = clampf(v[4], maxf(h4(p.x, p.z, w >= 4)[w % 4], 0.) + .3 if w < LEER else 1.7, 900.)
+	stell_dich({"w": w, "p": [p.x, p.y, p.z], "gier": v[6], "neig": clampf(v[7], -1.5, 1.5), "innen": v[2] > .5 and w < LEER, "zeit": clampf(v[9], 0., 36000.), "m": [v[10], clampf(v[11], -100., 400.), v[12]]})
+	spieler.sicht_halt = clampf(v[8], 12., 110.); spieler.kamera.fov = spieler.sicht_halt; if w < LEER: hud.gesehen[w] = true; hud.ansage(Texte.t("namen")[w], Texte.t("titel")[w], hud.farbe(w), Texte.t("karte_da"), 6.)
+	return true
+
 const LAGE := ["grundw", "jetzt", "innen", "stimm", "stimm2", "leer", "h_alt", "h_neu", "h_alt2", "h_neu2", "h_lauf", "kosmos", "innen_wert", "k_ist", "zeit", "tier_mitte", "drift", "farbe_da", "stil_da", "gast", "nachhall"]
 const LAGE_S := ["position", "gier", "neig", "tempo", "fliegt", "am_boden", "ladung", "wahl", "wahl_t", "tauch", "ausbruch", "gleissen", "roll"]
 func lage() -> Dictionary:                         # alles, was man braucht, um hierher zurueckzukommen
@@ -297,7 +310,7 @@ func beginne_neu() -> void:                        # leeres Papier, die Entdecku
 func leere() -> void:
 	momente.halt(); momente.war.clear()
 	wellen = []; grundw = LEER; jetzt = LEER; innen = false; stimm = Vector4.ZERO; stimm2 = Vector4.ZERO; h_alt = Vector4.ZERO; h_neu = Vector4.ZERO; h_alt2 = Vector4.ZERO; h_neu2 = Vector4.ZERO; h_lauf = 1.; kosmos = 0.; for i in 8: tier_da[i] = 0.
-	var s := spieler; s.position = Vector3(0, hoehe(Vector2.ZERO) + s.AUGE, 0); s.tempo = Vector3.ZERO; s.ladung = Vector2.ZERO; s.wahl = -1; s.wahl_t = 0.; s.gier = 0.; s.neig = .03; s.fliegt = false; s.am_boden = true; s.ausbruch = 0.; s.gleissen = 0.; k_ist = krumm_ziel(); leer = 1.
+	var s := spieler; s.position = Vector3(-20, hoehe(Vector2(-20, 0)) + s.AUGE, 0); s.tempo = Vector3.ZERO; s.ladung = Vector2.ZERO; s.wahl = -1; s.wahl_t = 0.; s.gier = -PI / 2.; s.neig = .03; s.fliegt = false; s.am_boden = true; s.ausbruch = 0.; s.gleissen = 0.; k_ist = krumm_ziel(); leer = 1.; m_funken.set_shader_parameter("front", Vector4(0, 0, -1e6, LEER))      # Blick nach Osten: Wiese, Wasser, Wal und geradeaus die Pagode
 
 func krumm_ziel() -> float:
 	if innen: return -1. / R_PLANET

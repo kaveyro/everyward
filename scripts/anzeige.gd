@@ -6,6 +6,7 @@ var welt: Node3D
 var rose: Control
 var grund: GradientTexture2D         # weicher dunkler Fleck, damit Schrift auch auf Schnee und Lava lesbar ist
 var tipp_f: TextureRect
+var gross_f: TextureRect             # derselbe Fleck hinter den Ansagen
 var gross: Label
 var klein: Label
 var tipp: Label
@@ -16,6 +17,7 @@ var tipp_t := 9.0
 var gesehen := {}
 var aus := false
 var mass := 1.0                    # auf kleinen Schirmen groesser
+var lebt := false
 var wartet := OS.has_feature("web")      # im Browser laeuft die Begruessung erst, wenn das Startbild weg ist
 
 func _schrift(g: int, w := 400) -> LabelSettings:
@@ -27,32 +29,39 @@ func _label(g: int, y: float, h: float) -> Label:
 func _ready() -> void:
 	var gr := Gradient.new(); gr.offsets = PackedFloat32Array([0., .25, .5, .75, 1.]); gr.colors = PackedColorArray([.34, .27, .14, .04, 0.].map(func(x): return Color(.03, .04, .08, x))); grund = GradientTexture2D.new(); grund.gradient = gr; grund.fill = GradientTexture2D.FILL_RADIAL; grund.fill_from = Vector2(.5, .5); grund.fill_to = Vector2(1., .5); grund.width = 256; grund.height = 64
 	tipp_f = TextureRect.new(); tipp_f.texture = grund; tipp_f.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tipp_f.stretch_mode = TextureRect.STRETCH_SCALE; tipp_f.mouse_filter = Control.MOUSE_FILTER_IGNORE; tipp_f.anchor_left = .5; tipp_f.anchor_right = .5; tipp_f.anchor_top = .80; tipp_f.anchor_bottom = .80; tipp_f.offset_top = -22.; tipp_f.offset_bottom = 58.; add_child(tipp_f)
+	gross_f = tipp_f.duplicate(); gross_f.anchor_top = .30; gross_f.anchor_bottom = .30; gross_f.offset_top = -58.; gross_f.offset_bottom = 226.; add_child(gross_f)
 	gross = _label(92, .30, 120.); klein = _label(30, .30, 40.); klein.offset_top = 128.; klein.offset_bottom = 170.; tipp = _label(24, .80, 40.); takt = _label(24, 0., 40.); takt.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; takt.offset_left = 28.; takt.offset_top = 18.
+	for l in [klein, tipp]: l.label_settings.outline_size = 7
 	rose = Control.new(); rose.anchor_left = .5; rose.anchor_right = .5; rose.anchor_top = 1.; rose.anchor_bottom = 1.; rose.offset_top = -92.; rose.mouse_filter = Control.MOUSE_FILTER_IGNORE; rose.draw.connect(_rose); add_child(rose)
 	ansage(Texte.t("name"), Texte.t("motto"), Color(.24, .26, .32), Texte.t("los"), 8.)
 
+func farbe(w: int) -> Color: return welt.FARBE[w].lerp(Color.WHITE, .78)
 func ansage(a: String, b: String, c: Color, t := "", d := 5.0) -> void:
-	gross.text = a; klein.text = b; ansage_t = 0.; ansage_d = d; gross.modulate = c; klein.modulate = c; gross.label_settings.shadow_color = Color(0, 0, 0, .0 if c.v < .4 else .55); klein.label_settings.shadow_color = gross.label_settings.shadow_color; tipp.label_settings.shadow_color = gross.label_settings.shadow_color
-	if t != "": tipp.text = t; tipp_t = d + 1.; tipp.modulate = c
+	gross.text = a; klein.text = b; ansage_t = 0.; ansage_d = d; gross.modulate = c; klein.modulate = c; gross.label_settings.shadow_color = Color(0, 0, 0, .0 if c.v < .4 else .55); klein.label_settings.shadow_color = gross.label_settings.shadow_color; tipp.label_settings.shadow_color = gross.label_settings.shadow_color; for l in [klein, tipp]: l.label_settings.outline_color = Color(.02, .03, .07, 0. if c.v < .4 else .42)
+	if t != "": tipp.text = t; tipp_t = d + 1.; tipp.modulate = c if c.v < .4 else Color.WHITE
 func fuer_finger() -> void: mass = 1.5; rose.offset_top = -138.; klein.label_settings.font_size = 40; klein.offset_top = 136.; tipp.label_settings.font_size = 38;
 func neue_wahrheit(w: int) -> void:
 	if welt.film.an: welt.film.karte(w); return
 	if gesehen.has(w): return
 	gesehen[w] = true; var t := ""
 	if welt.spieler.auto == null: t = {1: Texte.t("tipp1_f" if mass > 1. else "tipp1"), 2: Texte.t("tipp2"), 3: Texte.t("tipp3_f") if mass > 1. else Texte.t("tipp3") % Texte.tief(), 4: Texte.t("tipp4_f" if mass > 1. else "tipp4"), 5: Texte.t("tipp5_f" if mass > 1. else "tipp5")}.get(gesehen.size(), "")
-	ansage(Texte.t("namen")[w], Texte.t("titel")[w], Color(.36, .08, .2) if w == 1 else Color(.05, .22, .22) if w == 4 else welt.FARBE[w].lerp(Color.WHITE, .7), t, 4.5)
-func melde(m: String, d := 2.5) -> void: tipp.text = m; tipp_t = d; ansage_t = maxf(ansage_t, 2.5); tipp.modulate = Color(1, 1, 1); tipp.label_settings.shadow_color = Color(0, 0, 0, .55)
+	ansage(Texte.t("namen")[w], Texte.t("titel")[w], farbe(w), t, 4.5)
+func melde(m: String, d := 2.5) -> void: tipp.text = m; tipp_t = d; ansage_t = maxf(ansage_t, 2.5); tipp.modulate = Color(1, 1, 1); tipp.label_settings.shadow_color = Color(0, 0, 0, .55); tipp.label_settings.outline_color = Color(.02, .03, .07, .42)
 
 func _process(dt: float) -> void:
 	if wartet:
-		var drin = JavaScriptBridge.eval("window.DRIN ? window.DRIN : 0"); wartet = drin == 0; dt = 0.
+		var drin = JavaScriptBridge.eval("window.DRIN ? window.DRIN : 0"); wartet = drin == 0; dt = 0.; var f = welt.film
+		if wartet and not f.an and welt.jetzt == welt.LEER and welt.malt_schon() and JavaScriptBridge.eval("window.SCHAU ? 1 : 0") == 1: f.zeige_vor()      # die Welt lebt schon hinter der Startseite
+		if f.vorschau and not lebt and f.t > 5.4: lebt = true; JavaScriptBridge.eval("window.LEBT && window.LEBT()")
+		if not wartet and f.vorschau: f.abbruch(); welt.beginne_neu()
 		if drin == 2: welt.film.start()              # die Startseite hat einen eigenen Knopf fuer den Rundflug
 	ansage_t += dt; tipp_t -= dt; var a := smoothstep(0., 1.1, ansage_t) * smoothstep(ansage_d, ansage_d - 1.5, ansage_t); gross.self_modulate.a = a; klein.self_modulate.a = a * .95; tipp.self_modulate.a = clampf(tipp_t, 0., 1.) * smoothstep(1., 2.5, ansage_t)
-	var tb := tipp.label_settings.font.get_string_size(tipp.text, HORIZONTAL_ALIGNMENT_LEFT, -1, tipp.label_settings.font_size).x * .5 + 110.; tipp_f.offset_left = -tb; tipp_f.offset_right = tb; tipp_f.modulate.a = tipp.self_modulate.a * (1. if tipp.modulate.v > .5 else 0.)
+	var tb := tipp.label_settings.font.get_string_size(tipp.text, HORIZONTAL_ALIGNMENT_LEFT, -1, tipp.label_settings.font_size).x * .5 + 110.; tipp_f.offset_left = -tb; tipp_f.offset_right = tb; tipp_f.modulate.a = tipp.self_modulate.a * 1.5 * (1. if tipp.modulate.v > .5 else 0.)
+	var gb := maxf(gross.get_minimum_size().x, klein.get_minimum_size().x) * .5 + 230.; gross_f.offset_left = -gb; gross_f.offset_right = gb; gross_f.modulate.a = a * 1.35 * (1. if gross.modulate.v > .5 else 0.)
 	rose.visible = not aus and Einst.w.kompass; rose.queue_redraw(); takt.visible = Einst.w.bilder; if takt.visible: takt.text = "%d" % Engine.get_frames_per_second()
 
 func _rose() -> void:
-	var hell: float = 1. - welt.leer * (1. - welt.kosmos); rose.draw_set_transform(Vector2.ZERO, 0., Vector2.ONE * mass); if hell > .02: rose.draw_texture_rect(grund, Rect2(-520, -74, 1040, 200), false, Color(1, 1, 1, hell))
+	var hell: float = 1. - welt.leer * (1. - welt.kosmos); rose.draw_set_transform(Vector2.ZERO, 0., Vector2.ONE * mass); if hell > .02: rose.draw_texture_rect(grund, Rect2(-520, -74, 1040, 200), false, Color(1, 1, 1, hell * 1.35))
 	_rose1(Vector2(0, 1.5), true); _rose1(Vector2.ZERO, false)
 
 func _rose1(o: Vector2, dunkel: bool) -> void:      # erst Schatten, dann Schrift

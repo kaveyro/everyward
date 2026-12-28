@@ -23,16 +23,20 @@ var zeit := 0.0
 var roll := 0.0
 var kipp := Quaternion.IDENTITY     # Schraeglage aus dem Saal, richtet sich nach dem Durchgehen auf
 var heben := 0.0                   # Stufe zum Rahmen in der Landschaft
+var sicht_halt := 0.0              # Sichtfeld einer Ansichtskarte, bis man losgeht
 var auto = null                    # Steuerung durch Pruefungen: {richtung, hoch, boost, gier, neig}
 const AUGE := 1.7
 
 func _ready() -> void:
 	kamera = Camera3D.new(); kamera.near = .08; kamera.far = 5000.; kamera.fov = 74.; add_child(kamera); kamera.current = true
-	position = Vector3(0, welt.hoehe(Vector2.ZERO) + AUGE, 0)
-	var t := {"vor": [KEY_W, KEY_UP], "zur": [KEY_S, KEY_DOWN], "li": [KEY_A, KEY_LEFT], "re": [KEY_D, KEY_RIGHT], "hoch": [KEY_SPACE], "tief": [KEY_CTRL, KEY_C], "schnell": [KEY_SHIFT], "flug": [KEY_F], "film": [KEY_T], "hilfe": [KEY_H, KEY_F1], "atlas": [KEY_M], "foto": [KEY_P], "malen": [KEY_B], "galerie": [KEY_V], "bild": [KEY_F12], "voll": [KEY_F11], "pause": [KEY_ESCAPE], "stufe": [KEY_G], "sprache": [KEY_L]}
+	position = Vector3(-20, welt.hoehe(Vector2(-20, 0)) + AUGE, 0); gier = -PI / 2.
+	var t := {"vor": [KEY_W, KEY_UP], "zur": [KEY_S, KEY_DOWN], "li": [KEY_A, KEY_LEFT], "re": [KEY_D, KEY_RIGHT], "hoch": [KEY_SPACE], "tief": [KEY_CTRL, KEY_C], "schnell": [KEY_SHIFT], "flug": [KEY_F], "film": [KEY_T], "hilfe": [KEY_H, KEY_F1], "atlas": [KEY_M], "foto": [KEY_P], "malen": [KEY_B], "galerie": [KEY_V], "bild": [KEY_F12], "voll": [KEY_F11], "pause": [KEY_ESCAPE], "stufe": [KEY_G], "sprache": [KEY_L], "karte": [KEY_K]}
 	if web: t.tief = [KEY_C, KEY_Q]; t.hilfe = [KEY_H]; t.voll = []; t.bild = []      # Strg+W schloesse den Tab, F11 faengt web/quelle/start.js ab, F12 gehoert dem Browser
 	var b := {"hoch": [JOY_BUTTON_A], "tief": [JOY_BUTTON_B], "schnell": [JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_SHOULDER], "flug": [JOY_BUTTON_Y], "film": [JOY_BUTTON_BACK], "hilfe": [JOY_BUTTON_DPAD_UP], "atlas": [JOY_BUTTON_DPAD_DOWN], "foto": [JOY_BUTTON_X], "malen": [JOY_BUTTON_DPAD_RIGHT], "galerie": [JOY_BUTTON_DPAD_LEFT], "pause": [JOY_BUTTON_START]}
 	var x := {"vor": [JOY_AXIS_LEFT_Y, -1], "zur": [JOY_AXIS_LEFT_Y, 1], "li": [JOY_AXIS_LEFT_X, -1], "re": [JOY_AXIS_LEFT_X, 1], "hoch": [JOY_AXIS_TRIGGER_RIGHT, 1], "tief": [JOY_AXIS_TRIGGER_LEFT, 1], "bli": [JOY_AXIS_RIGHT_X, -1], "bre": [JOY_AXIS_RIGHT_X, 1], "bho": [JOY_AXIS_RIGHT_Y, -1], "bti": [JOY_AXIS_RIGHT_Y, 1]}
+	if OS.has_feature("movie"):
+		for n in x: if not InputMap.has_action(n): InputMap.add_action(n, .18)
+		b.clear(); x.clear()                           # Aufnahmen: ein Gamepad erreicht auch Fenster ohne Fokus und braeche den Rundflug ab
 	for d in [t, b, x]:
 		for n in d:
 			if not InputMap.has_action(n): InputMap.add_action(n, .18)
@@ -88,7 +92,7 @@ func _process(dt: float) -> void:
 		if fliegt: p.y = maxf(p.y, g); tempo.y = maxf(tempo.y, 0.)
 		else: tempo.y = 0.; am_boden = true
 	else: am_boden = false
-	position = p; _richtung(dt)
+	position = p; _richtung(dt); if sicht_halt > 0. and ein.length() + absf(hoch) > .3: sicht_halt = 0.
 	var hv := Vector2(tempo.x, tempo.z).length()
 	if am_boden and hv > 1.: schritt += dt * hv * .19; if schritt > 1.: schritt -= 1.; _tritt(p)
 	ruck = maxf(ruck - dt * 1.6, 0.); var w := sin(schritt * PI) if am_boden else 0.
@@ -96,7 +100,7 @@ func _process(dt: float) -> void:
 	var bw := 1. if Einst.w.bewegung or auto != null else 0.
 	kamera.position = Vector3(0, w * .055 * minf(hv / 6., 1.) * bw, 0); kamera.rotation = Vector3(neig + sin(zeit * 31.) * ruck * ruck * .006 * bw, gier, (roll + sin(zeit * 27. + 1.) * ruck * ruck * .005) * bw)
 	kipp = kipp.slerp(Quaternion.IDENTITY, 1. - exp(-dt * 2.5)); kamera.basis = kamera.basis * Basis(kipp); kamera.position.y += heben
-	kamera.fov = lerpf(kamera.fov, Einst.w.sicht + (clampf(tempo.length() * .16, 0., 19.) + ruck * 3.) * bw, 1. - exp(-dt * 4.))
+	kamera.fov = lerpf(kamera.fov, (sicht_halt if sicht_halt > 0. else float(Einst.w.sicht)) + (clampf(tempo.length() * .16, 0., 19.) + ruck * 3.) * bw, 1. - exp(-dt * 4.))
 
 func _tritt(p: Vector3) -> void:
 	welt.m_wasser.set_shader_parameter("tritt", Vector4(p.x, p.z, Time.get_ticks_msec() * .001 if not OS.has_feature("movie") else welt.zeit, 0)); welt.toene.schritt.pitch_scale = randf_range(.85, 1.15); welt.toene.schritt.play()

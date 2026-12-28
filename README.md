@@ -6,7 +6,7 @@
 
 *The world becomes where you go.*
 
-### [▶ Play in your browser](https://kaveyro.github.io/everyward/) &nbsp;·&nbsp; [⬇ Windows, full graphics](https://github.com/kaveyro/everyward/releases/latest) &nbsp;·&nbsp; [🎬 Watch the film](https://github.com/kaveyro/everyward/releases/latest)
+### [▶ Play in your browser](https://kaveyro.github.io/everyward/) &nbsp;·&nbsp; [⬇ Windows, full graphics](https://github.com/kaveyro/everyward/releases/latest) &nbsp;·&nbsp; [✨ Showcase and trailer](https://kaveyro.github.io/everyward/showcase/) &nbsp;·&nbsp; [🎬 Watch the film](https://github.com/kaveyro/everyward/releases/latest)
 
 English · [Deutsch](README.de.md)
 
@@ -20,6 +20,7 @@ Every world is painted while you walk through it, stroke by stroke, each in its 
 - **Ten styles of painting**, from Romanticism to stained glass, with strokes that stay where they are when you move.
 - **Eight great moments.** Arrive at a landmark and it answers: the captured sun bursts its ring, the leviathan gets up, the three-master sets sail and takes you along.
 - **Living paintings.** Step through the frame and you are standing in the landscape.
+- **Links to views.** Press `K` anywhere and send someone the exact spot you are looking at.
 - **A guided tour** of four and a half minutes in a single take, with its own score.
 - **Everything made by scripts.** Terrain, models, textures, music: no third-party assets except the typeface.
 
@@ -102,6 +103,8 @@ The atlas in the menu fills up as you go: eight worlds, their landmarks and crea
 
 Photo mode freezes the world and lets the camera fly freely, with zoom and tilt. Pictures go to `Pictures/Everyward`, in the browser to your downloads, when started from source to `bilder/`.
 
+`K` copies a link to exactly what you see: place, angle, zoom, time and painting style. Whoever opens it stands there, sees the view live behind the start page and can walk on from it. The Windows version takes the same numbers: `Everyward.exe -- karte=1,0,0,16,7.9,…`
+
 ## Guided tour
 ![Guided tour](docs/tour.jpg)
 
@@ -131,6 +134,7 @@ Press `T` for the guided tour, in the browser it also has its own button on the 
 | Painted world on/off | B | D-pad right |
 | Gallery on/off | V | D-pad left |
 | Photo mode | P | X |
+| Copy a link to this view | K | |
 | Graphics quality, language | G, L | |
 | Fullscreen, controls | F11, H | D-pad up |
 | Screenshot (Windows) | F12 | |
@@ -165,6 +169,7 @@ The browser uses Godot's Compatibility renderer. Sky, haze and colours come from
 - `bash web/bauen.sh` builds into `web/seite`, `bash web/bauen.sh daten` also repacks terrain and meshes. It needs `web_nothreads_*.zip` from Godot's export templates in `web/vorlagen`.
 - `node web/shader.mjs` records every shader program. The page compiles them all at once while loading; without that, starting on Windows takes 40 seconds instead of 13. **Run it again after every change to shaders or lighting**, while `web/seite` is being served on port 8426 (`python -m http.server 8426 -d web/seite`).
 - `bash web/windows.sh` builds the Windows download. It needs `windows_release_x86_64.exe` from the same export templates.
+- `web/quelle/showcase` is the showcase page, published next to the game at `/showcase/`. `tests/schau.gd` renders its picture pairs, `bash web/schau.sh` turns them and the trailer takes into web files in `docs/schau`.
 - `bash web/veroeffentlichen.sh` puts `web/seite` on the `gh-pages` branch.
 
 </details>
@@ -183,6 +188,8 @@ The browser uses Godot's Compatibility renderer. Sky, haze and colours come from
 - `bash tests/durchgang.sh w1 e0 innen` walks through paintings and back, takes pictures and measures how much the image changes at the frame.
 - `bash tests/saal.sh alles name:0,5.2,0,4` takes a picture in the gallery, `tests/ruhe.gd` measures how much the brushstrokes flicker while walking.
 - `node tests/browser.mjs "http://localhost:8426/index.html?args=melden" --ablauf=tests/bedienung.mjs --vorab=tests/lauscher.js` operates the browser version in its own Chrome; without `--ablauf` it measures loading time and frame rate.
+- `node tests/firefox.mjs` loads, walks and flies in an invisible, muted Firefox.
+- `bash tests/trailer.sh kreis sonne …` records the trailer's shots from `tests/trailer.gd`, `python blender/trailermusik.py` writes its score, `bash tests/schnitt.sh` cuts it together.
 - `bash tests/film.sh 0,1 4,5` records sections of the tour, `bash tests/film.sh fertig` the whole film. `python tests/flug.py` checks speed, turns and distances of the camera path without starting the game.
 
 </details>

@@ -205,6 +205,12 @@ func bild() -> void:
 	if foto: leiste.text = Texte.t("bild") % n; get_tree().create_timer(2.5).timeout.connect(func(): leiste.text = Texte.t("foto_f" if welt.finger.an else "foto"))
 	else: welt.hud.melde(Texte.t("bild") % n)
 
+const SEITE := "https://kaveyro.github.io/everyward/"
+func karte() -> void:                              # Link zu genau dieser Ansicht in die Zwischenablage
+	var k: String = welt.karte(); if web: JavaScriptBridge.eval("window.KARTE && window.KARTE('%s')" % k)
+	else: DisplayServer.clipboard_set(SEITE + "#v=" + k)
+	_sag(Texte.t("karte"))
+
 # ------------------------------------------------------------------ Eingaben
 func _unhandled_input(e: InputEvent) -> void:
 	if web and welt.hud.wartet or blende.color.a > .5: return
@@ -217,6 +223,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		else: oeffne()
 	elif e.is_action_pressed("voll"): vollbild()
 	elif e.is_action_pressed("bild"): bild()
+	elif e.is_action_pressed("karte") and not offen and not welt.galerie.an and not welt.film.an: karte()
 	elif e.is_action_pressed("galerie") and not offen: welt.galerie.oeffne()
 	elif e.is_action_pressed("malen") and not (offen and e is InputEventJoypadButton): welt.schalte_malen(); _sag(Texte.t("gemalt") % welt.malstil_name())
 	elif e.is_action_pressed("atlas"): _kurz("atlas")

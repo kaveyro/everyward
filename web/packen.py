@@ -1,4 +1,4 @@
-# Verkleinert data/ fuer den Browser: quantisieren, Differenzen, Bytes nach Stellen sortieren, gzip -> web/seite/daten.bin
+# Verkleinert data/ fuer den Browser: quantisieren, Differenzen, Bytes nach Stellen sortieren, gzip -> web/zwischen/daten.bin (web/bauen.sh teilt es)
 # web/quelle/entpacken.js macht daraus wieder genau die Dateien, die das Spiel liest.
 import numpy as np, struct, json, gzip, glob, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -34,6 +34,6 @@ with ThreadPoolExecutor(8) as ex: roh = list(ex.map(bild, range(6))) + list(ex.m
 for z in roh: liste.append({'n': os.path.basename(z), 't': 'roh', 'l': dazu(open(z, 'rb').read())})
 k = json.dumps(liste, separators=(',', ':')).encode(); k += b' ' * (-len(k) % 4)
 alles = struct.pack('<I', len(k)) + k + b''.join(teile); z = gzip.compress(alles, 9, mtime=0)
-os.makedirs('web/seite', exist_ok=True); open('web/seite/daten.bin', 'wb').write(z)
+os.makedirs('web/zwischen', exist_ok=True); open('web/zwischen/daten.bin', 'wb').write(z)
 pos = 0; summe = {}
 print('entpackt MB %.1f  gepackt MB %.1f' % (len(alles) / 1e6, len(z) / 1e6)); print('Toene MB %.1f  Bodenbilder MB %.1f' % (sum(os.path.getsize(x) for x in roh if x.endswith('ogg')) / 1e6, sum(os.path.getsize(x) for x in roh if x.endswith('webp')) / 1e6))

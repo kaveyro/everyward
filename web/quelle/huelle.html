@@ -18,7 +18,9 @@ html, body { margin: 0; height: 100%; background: #1a1c26; color: #eef1f8; font-
 #drehen { display: none; position: fixed; inset: 0; place-content: center; padding: 2rem; text-align: center; font-size: 1.5rem; background: #1a1c26; }
 @media (orientation: portrait) and (pointer: coarse) { #start.weg ~ #drehen { display: grid; } }
 @media (max-height: 30rem) { #start { gap: .5rem; padding: .8rem 1.5rem; } #start h1 { font-size: 2.4rem; } #start dl { grid-template-columns: repeat(4, auto); } }
-#start { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 1.1rem; padding: 1.5rem; text-align: center; background: linear-gradient(rgba(14,16,26,.45), rgba(14,16,26,.72)), url(title.jpg) center / cover; transition: opacity .9s; overflow: auto; }
+#start { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 1.1rem; padding: 1.5rem; text-align: center; isolation: isolate; transition: opacity .9s; overflow: auto; }
+#start::before { content: ""; position: fixed; inset: 0; z-index: -1; background: url(title.jpg) center / cover; transition: opacity 1.8s; } #start.lebt::before { opacity: 0; }
+#start::after { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(rgba(14,16,26,.45), rgba(14,16,26,.72)); }
 #start.weg { opacity: 0; pointer-events: none; }
 h1 { margin: 0; font-weight: 400; font-size: clamp(2.4rem, 9vw, 6.2rem); letter-spacing: .16em; margin-right: -.16em; line-height: 1.05; }
 p { margin: 0; font-size: 1.15rem; line-height: 1.5; max-width: 34em; text-wrap: balance; }

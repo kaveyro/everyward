@@ -6,7 +6,7 @@
 
 *Die Welt wird, wohin du gehst.*
 
-### [▶ Im Browser spielen](https://kaveyro.github.io/everyward/?lang=de) &nbsp;·&nbsp; [⬇ Windows, volle Grafik](https://github.com/kaveyro/everyward/releases/latest) &nbsp;·&nbsp; [🎬 Film ansehen](https://github.com/kaveyro/everyward/releases/latest)
+### [▶ Im Browser spielen](https://kaveyro.github.io/everyward/?lang=de) &nbsp;·&nbsp; [⬇ Windows, volle Grafik](https://github.com/kaveyro/everyward/releases/latest) &nbsp;·&nbsp; [✨ Vorstellung und Trailer (englisch)](https://kaveyro.github.io/everyward/showcase/) &nbsp;·&nbsp; [🎬 Film ansehen](https://github.com/kaveyro/everyward/releases/latest)
 
 [English](README.md) · Deutsch
 
@@ -20,6 +20,7 @@ Jede Welt wird gemalt, während du hindurchgehst, Strich für Strich, jede in ih
 - **Zehn Malstile**, von der Romantik bis zum Glasfenster, mit Strichen, die liegen bleiben, wenn du dich bewegst.
 - **Acht große Momente.** Kommst du an einem Bauwerk an, antwortet es: Die gefangene Sonne sprengt ihren Ring, der Leviathan steht auf, der Dreimaster setzt Segel und nimmt dich mit.
 - **Lebende Gemälde.** Tritt durch den Rahmen, und du stehst in der Landschaft.
+- **Links zu Ansichten.** Drück irgendwo `K` und schick jemandem genau die Stelle, die du gerade siehst.
 - **Ein Rundflug** von viereinhalb Minuten in einer einzigen Einstellung, mit eigener Musik.
 - **Alles aus Skripten.** Gelände, Modelle, Texturen, Musik: nichts Fremdes außer der Schrift.
 
@@ -102,6 +103,8 @@ Der Atlas im Menü füllt sich beim Gehen: acht Welten, ihre Bauwerke und Tiere,
 
 Der Fotomodus hält die Welt an und lässt die Kamera frei fliegen, mit Zoom und Neigung. Bilder landen in `Bilder/Everyward`, im Browser bei den Downloads, beim Start aus dem Quelltext in `bilder/`.
 
+`K` kopiert einen Link zu genau dem, was du siehst: Ort, Blick, Zoom, Zeit und Malstil. Wer ihn öffnet, steht dort, sieht die Ansicht schon lebendig hinter der Startseite und kann von da aus losgehen. Die Windows-Fassung nimmt dieselben Zahlen: `Everyward.exe -- karte=1,0,0,16,7.9,…`
+
 ## Rundflug
 ![Rundflug](docs/tour.jpg)
 
@@ -131,6 +134,7 @@ Beweg dich, und du übernimmst genau dort, wo die Kamera ist. Die Pfeiltasten (C
 | Gemalte Welt an/aus | B | Steuerkreuz rechts |
 | Galerie an/aus | V | Steuerkreuz links |
 | Fotomodus | P | X |
+| Link zu dieser Ansicht kopieren | K | |
 | Grafikstufe, Sprache | G, L | |
 | Vollbild, Steuerung | F11, H | Steuerkreuz hoch |
 | Bild speichern (Windows) | F12 | |
@@ -167,6 +171,7 @@ Der Browser rechnet mit Godots Compatibility-Renderer. Himmel, Dunst und Farben 
 - `bash web/bauen.sh` baut nach `web/seite`, `bash web/bauen.sh daten` packt auch Gelände und Netze neu. Braucht `web_nothreads_*.zip` aus Godots Export-Vorlagen in `web/vorlagen`.
 - `node web/shader.mjs` schneidet alle Shaderprogramme mit. Die Seite übersetzt sie beim Laden gleichzeitig, sonst dauert der Start unter Windows 40 statt 13 Sekunden. **Nach jeder Änderung an Shadern oder Licht neu laufen lassen**, dabei muss `web/seite` auf Port 8426 ausgeliefert werden (`python -m http.server 8426 -d web/seite`).
 - `bash web/windows.sh` baut die Fassung zum Herunterladen für Windows. Braucht `windows_release_x86_64.exe` aus denselben Export-Vorlagen.
+- `web/quelle/showcase` ist die Vorstellungsseite, sie liegt neben dem Spiel unter `/showcase/`. `tests/schau.gd` rendert ihre Bildpaare, `bash web/schau.sh` macht daraus und aus den Trailer-Aufnahmen die Dateien in `docs/schau`.
 - `bash web/veroeffentlichen.sh` legt `web/seite` auf den Zweig `gh-pages`.
 
 </details>
@@ -185,6 +190,8 @@ Der Browser rechnet mit Godots Compatibility-Renderer. Himmel, Dunst und Farben 
 - `bash tests/saal.sh alles bild:0,5.2,0,4` macht ein Bild in der Galerie, `tests/ruhe.gd` misst, wie stark die Pinselstriche beim Gehen flimmern.
 - `bash tests/web.sh` stellt beide Renderer in allen acht Welten nebeneinander.
 - `bash tests/bild.sh name:wahrheit,x,hoehe,z,blick,neigung` legt ein Bild in `shots/` ab und nennt Bildzeit und Dreiecke.
+- `node tests/firefox.mjs` lädt, geht und fliegt in einem unsichtbaren, stummen Firefox.
+- `bash tests/trailer.sh kreis sonne …` nimmt die Einstellungen des Trailers aus `tests/trailer.gd` auf, `python blender/trailermusik.py` schreibt die Musik dazu, `bash tests/schnitt.sh` schneidet alles zusammen.
 - `bash tests/film.sh 0,1 4,5` nimmt Abschnitte des Rundflugs gleichzeitig als Entwurf auf, `bash tests/film.sh fertig` den ganzen Film. `python tests/flug.py` prüft Tempo, Drehung und Abstände der Kamerabahn, ohne das Spiel zu starten, `tests/takt.gd` misst Bildzeiten, `tests/punkte.sh` findet ungültige schwarze Pixel.
 - `bash tests/spiel.sh` spielt Gehen, Richtungswechsel, Flug, Innenwelt, Ausbruch, die begehbaren Bauwerke, die großen Momente und die Fahrt auf dem Schiff durch, in acht Teilen gleichzeitig.
 

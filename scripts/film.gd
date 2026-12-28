@@ -48,6 +48,7 @@ var karte_t := 99.0
 var titel_t := 99.0
 var titel_d := 7.4
 var tipp_t := 0.0
+var vorschau := false              # hinter der Startseite im Browser: nur der erste Abschnitt, ohne Schrift und Ton, immer wieder
 
 func _ready() -> void:
 	layer = 4; process_mode = Node.PROCESS_MODE_ALWAYS; var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/rundflug.json")); buch = d.buch; TK = d.takt; V = d.schwelle; var u := 0.
@@ -78,6 +79,7 @@ func start(n := 0) -> void:
 	if k_ort == null: _baue()
 	var g = welt.galerie; if g.an: g.schliesse()
 	start_lage = welt.lage(); an = true; danach = n; papier = 0. if n == 0 and welt.jetzt < 8 else .99; schau = Vector2.ZERO; schau_z = Vector2.ZERO; schau_t = 9.; tipp_t = 9. if not OS.has_feature("movie") else 0.; karte_t = 99.; titel_t = 99.; visible = true; welt.toene.welle.volume_db = -8.; welt.hud.aus = true; welt.hud.ansage_t = 99.; welt.hud.tipp_t = 0.
+func zeige_vor() -> void: start(); vorschau = true; papier = 1.; tipp_t = 0.
 func ab(n: int) -> void: an = false; start(n); danach = n; papier = 1.      # mitten hinein, fuer Pruefungen und Aufnahmen
 func stopp() -> void:              # uebernehmen, wo die Kamera gerade ist
 	if not an: return
@@ -92,6 +94,7 @@ func _in_den_saal() -> void:       # ab hier geht man selbst, und was noch nicht
 	var g = welt.galerie; var e: Vector3 = g.kamera.basis.get_euler(); g.ort = g.kamera.position; g.gier = e.y; g.neig = clampf(e.x, -1.5, 1.5); g.tempo = Vector2.ZERO; g.sanft = true; g.hinein = null; g.t_auf = 1.; g.auf_t = Time.get_ticks_msec(); g.durch.heim = start_lage; g.verblasse()
 func abbruch() -> void:            # zurueck, wo man war
 	if not an: return
+	vorschau = false
 	var g = welt.galerie; an = false; danach = -1; ziel = null; welt.toene.welle.volume_db = -3.; if g.an: g.verlasse()
 	g.durch.raeume(); welt.tier_fest = {}; if start_lage != null: welt.stelle_lage(start_lage)
 	g.ordne(); welt.hud.aus = false; papier = 0.; karte_t = 99.; titel_t = 99.; tipp_t = 0.
@@ -106,6 +109,7 @@ func springe(r: int) -> void:
 	danach = k[clampi(j + r, 0, k.size() - 1)]; papier = maxf(papier, .01)
 
 func stelle(n: int) -> void:       # hart hierher, das Papier deckt es zu
+	if vorschau: i = 0; t = 0.; hub = 0.; welt.leere(); welt.k_ist = welt.krumm_ziel(); _beginne(); return
 	var g = welt.galerie; var d = g.durch; if g.sv == null: g._baue()
 	d.raeume(); i = n; t = 0.; hub = 0.; ziel = null; var a = buch[n]; for b in g.bilder: _zeig_bild(b, 1. if n > 0 and b.k == str(buch[n - 1].get("bild", "")) else 0. if not (b.da and Einst.gemalt.has(b.k)) else 1.)
 	if a.raum == "welt":
@@ -127,7 +131,9 @@ func _beginne() -> void:           # Regieanweisungen fuer Abschnitt i
 func bild(k: String) -> Dictionary: return welt.galerie.bilder.filter(func(b): return b.k == k)[0]
 func karte(w: int) -> void:
 	if i < 8: _karte(Texte.t("namen")[w], Texte.t("titel")[w], Texte.t("stile")[w + 1 if welt.malstil <= 0 else welt.malstil] if welt.malstil >= 0 else "")
-func _karte(a: String, b: String, c: String) -> void: k_ort.text = a; k_titel.text = b; k_stil.text = c; karte_t = 0.
+func _karte(a: String, b: String, c: String) -> void:
+	if vorschau: return
+	k_ort.text = a; k_titel.text = b; k_stil.text = c; karte_t = 0.
 
 # ------------------------------------------------------------------ Bahn
 static func _steig(x: Array, y: Array, v0: Vector3, v1: Vector3) -> Array:      # Steigungen des zweimal stetigen Splines mit festen Enden
@@ -168,7 +174,7 @@ func _process(dt: float) -> void:
 		papier += dt * 2.8; if papier < 1.: return
 		papier = 1.; var n := danach; danach = -1; stelle(n)
 	else: papier = maxf(papier - dt * .8, 0.)
-	var a = buch[i]; var da := dauer()
+	var a = buch[i]; var da := dauer(); if vorschau and t > da - 6.: danach = 0; return
 	if t >= da:
 		if (a.raum == "welt") == g.an: t -= da; i += 1; a = buch[i]; hub = 0.; _beginne(); da = dauer()
 		elif t > da + .4: danach = mini(i + 1, buch.size() - 1); papier = .6; return      # sollte nie sein: hinter Papier weiter
@@ -193,7 +199,7 @@ func _regie(a: Dictionary, dt: float) -> void:
 	if a.raum == "welt":
 		while gerufen < a.rufe.size() and tk >= a.rufe[gerufen][0]: var r = a.rufe[gerufen]; gerufen += 1; welt.rufe(int(r[1]), Vector2(r[2], r[3]))
 		if a.has("innen") and tk >= a.innen and not welt.innen: welt.innen = true; welt.toene.welle.pitch_scale = .5; welt.toene.welle.play(); _karte(Texte.t("innen")[0], Texte.t("innen")[1], Texte.t("stile")[10])
-		if a.has("tor") and not rahmen and tk >= a.tor_ab:
+		if a.has("tor") and not vorschau and not rahmen and tk >= a.tor_ab:
 			rahmen = true; var b := bild(a.tor); var e: Vector3 = bahn.g[-1]; g.durch.stelle_tor(b, Transform3D(Basis.from_euler(Vector3(e.y, e.x, 0)) * Basis(Vector3.UP, PI), bahn.o[-1]), 0, 420.)
 		_tiere(a, t)
 	elif ziel != null and i + 1 < buch.size(): _tiere(buch[i + 1], t - dauer())
@@ -222,7 +228,7 @@ func _stell_kamera(a: Dictionary, dt: float) -> void:
 # ------------------------------------------------------------------ Eingaben
 func sieh(r: Vector2) -> void: schau_z = Vector2(clampf(schau_z.x + r.x, -1.1, 1.1), clampf(schau_z.y + r.y, -.7, .7)); schau_t = 0.; tipp_t = maxf(tipp_t, 2.5)
 func _unhandled_input(e: InputEvent) -> void:
-	if not an: return
+	if not an or vorschau or OS.has_feature("movie"): return
 	if e is InputEventKey and e.pressed and e.physical_keycode in [KEY_LEFT, KEY_RIGHT]:
 		if not e.echo: springe(1 if e.physical_keycode == KEY_RIGHT else -1); tipp_t = maxf(tipp_t, 3.)
 		get_viewport().set_input_as_handled(); return
@@ -249,7 +255,7 @@ func _anzeige(dt: float) -> void:
 	if seite: seite.laut(0. if AudioServer.is_bus_mute(0) else db_to_linear(lautheit + AudioServer.get_bus_volume_db(0))); if stumm: seite.aus()
 	if not an and balken <= 0. and karte_t > 7. and titel_t > 8. and papier <= 0. and stumm: visible = false
 func _zeichne() -> void:           # im unteren Balken: ein feiner Strich je Kapitel
-	if not an or OS.has_feature("movie"): return
+	if not an or vorschau or OS.has_feature("movie"): return
 	var s := strich.size; var k := kapitel(); var b := minf(s.x * .34, 620.); var x := (s.x - b) * .5; var y := s.y + unten.offset_top * .30; if unten.offset_top > -60.: y = s.y - 26.
 	var al := .35 + .5 * clampf(tipp_t, 0., 1.); var e: float = buch[-1].ab + buch[-1].dauer * TK; var jetzt: float = buch[i].ab + t
 	for j in k.size():
